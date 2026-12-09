@@ -8,9 +8,6 @@ jobs:
   mobile:
     name: Mobile tests and web export
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: examprep-ng/mobile
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -20,7 +17,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: examprep-ng/mobile/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci
