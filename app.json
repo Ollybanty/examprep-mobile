@@ -5,11 +5,6 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#031D57"
-    },
     "updates": {
       "fallbackToCacheTimeout": 0
     },
@@ -37,18 +32,36 @@
         {
           "contactsPermission": "Allow ExamPrep NG to choose who can reach you while you study."
         }
+      ],
+      "expo-font",
+      "expo-secure-store",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#031D57",
+          "imageWidth": 200
+        }
       ]
     ],
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "ExamPrep NG",
+      "shortName": "ExamPrep",
+      "themeColor": "#031D57",
+      "backgroundColor": "#031D57",
+      "bundler": "metro",
+      "output": "single"
     },
     "extra": {
       "apiUrl": "https://examprep-ng-api.onrender.com",
       "eas": {
-        "projectId": "98bb3d44-3b47-401a-82ec-e1445701656d"
+        "projectId": "6164d5d4-7937-4d05-9054-d5e3e18c0c86"
       }
     },
-    "owner": "pelumixs-team",
-    "scheme": "examprepng"
+    "scheme": "examprepng",
+    "owner": "ollybantybobo"
   }
 }
