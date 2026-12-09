@@ -62,6 +62,9 @@ import './services/webAlert';
 export const AuthContext = createContext();
 
 const Stack = createStackNavigator();
+// On web the stack otherwise lets each page grow and expects the browser page to scroll,
+// which the Expo page template blocks. A float header keeps scrolling inside each screen.
+const STACK_OPTIONS = Platform.OS === 'web' ? { headerShown: false, headerMode: 'float' } : { headerShown: false };
 
 const IDLE_LIMIT_MS = 15 * 60 * 1000;
 const IDLE_COUNTDOWN_MS = 60 * 1000;
@@ -237,7 +240,7 @@ function OfflineShell({ onRetry }) {
     />
   );
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={STACK_OPTIONS}>
       <Stack.Screen name="OfflineTabs">
         {() => <OfflineTabs onRetry={onRetry} />}
       </Stack.Screen>
@@ -508,7 +511,7 @@ function AppShell() {
           {isOffline ? (
             <NoInternetScreen onRetry={checkNetwork} />
           ) : (
-            <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Navigator screenOptions={STACK_OPTIONS}>
               <Stack.Screen name="Welcome" component={WelcomeScreen} />
               <Stack.Screen name="Login" component={LoginScreen} />
               <Stack.Screen name="Register" component={RegisterScreen} />
@@ -581,7 +584,7 @@ function AppShell() {
             <NavigationContainer theme={navTheme}>
               <Stack.Navigator
                 initialRouteName={needsOnboarding ? 'Onboarding' : 'Main'}
-                screenOptions={{ headerShown: false }}
+                screenOptions={STACK_OPTIONS}
               >
                 <Stack.Screen name="Main" component={MainTabs} />
                 <Stack.Screen name="Onboarding" component={OnboardingScreen} />

@@ -342,8 +342,11 @@ const makeStyles = (colors) =>
     linkText: { color: colors.textBody, fontSize: 14 },
     linkAccent: { color: colors.brand, fontWeight: '700' },
     codeRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginVertical: 16 },
+    // minWidth 0 lets the six boxes share the row in a browser, where inputs have a wide default size
     codeBox: {
       flex: 1,
+      minWidth: 0,
+      paddingHorizontal: 0,
       height: 52,
       borderRadius: 12,
       borderWidth: 1,

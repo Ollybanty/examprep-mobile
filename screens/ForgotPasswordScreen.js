@@ -159,7 +159,7 @@ const makeStyles = (colors) => StyleSheet.create({
   noticeTextOk: { color: colors.primaryDark },
   label: { color: colors.primaryDark, fontSize: 14, fontWeight: '600', marginBottom: 10, marginTop: 4 },
   codeRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginBottom: 16 },
-  codeBox: { flex: 1, height: 52, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, color: colors.primaryDark, fontSize: 20, fontWeight: '700' },
+  codeBox: { flex: 1, minWidth: 0, paddingHorizontal: 0, height: 52, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, color: colors.primaryDark, fontSize: 20, fontWeight: '700' },
   codeBoxFilled: { borderColor: colors.primary },
   link: { marginTop: 18, alignItems: 'center' },
   hint: { color: colors.muted, fontSize: 12, marginTop: -6, marginBottom: 10, paddingHorizontal: 2 },
