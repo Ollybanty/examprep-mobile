@@ -13,9 +13,10 @@ import { useScreenTheme } from '../theme';
 import BrandMark from '../components/BrandMark';
 import FigmaButton from '../components/FigmaButton';
 import FigmaInput from '../components/FigmaInput';
-import { authAPI } from '../services/api';
+import { authAPI, errorText } from '../services/api';
+import { PASSWORD_HINT, networkMessage, otpErrorMessage, passwordProblem } from '../services/authRules';
 
-const err = (e, fallback) => e?.response?.data?.error?.message || fallback;
+const err = (e, fallback) => networkMessage(e) || errorText(e, fallback);
 
 export default function ForgotPasswordScreen({ navigation, route }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -75,14 +76,15 @@ export default function ForgotPasswordScreen({ navigation, route }) {
   const resetPassword = async () => {
     setNotice(null);
     if (code.length !== 6) { setNotice({ text: 'Enter the 6-digit code.', ok: false }); return; }
-    if (newPassword.length < 8) { setNotice({ text: 'Password must be at least 8 characters.', ok: false }); return; }
+    const problem = passwordProblem(newPassword, 'New password');
+    if (problem) { setNotice({ text: problem, ok: false }); return; }
     if (newPassword !== confirmPassword) { setNotice({ text: 'Passwords do not match.', ok: false }); return; }
     setLoading(true);
     try {
       await authAPI.resetPassword(email.trim().toLowerCase(), code, newPassword);
       navigation.navigate('Login', { notice: 'Password reset successful. Please log in with your new password.' });
     } catch (e) {
-      setNotice({ text: err(e, 'Could not reset password. Please try again.'), ok: false });
+      setNotice({ text: otpErrorMessage(e, 'Could not reset password. Please try again.'), ok: false });
     } finally {
       setLoading(false);
     }
@@ -128,7 +130,8 @@ export default function ForgotPasswordScreen({ navigation, route }) {
                 />
               ))}
             </View>
-            <FigmaInput label="New password" value={newPassword} onChangeText={setNewPassword} placeholder="At least 8 characters" secureTextEntry />
+            <FigmaInput label="New password" value={newPassword} onChangeText={setNewPassword} placeholder="Enter a new password" secureTextEntry />
+            <Text style={styles.hint}>{PASSWORD_HINT}</Text>
             <FigmaInput label="Confirm password" value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Re-enter password" secureTextEntry />
             <FigmaButton title="Reset password" onPress={resetPassword} loading={loading} style={{ marginTop: 8 }} />
             <TouchableOpacity style={styles.link} onPress={sendCode} disabled={loading}>
@@ -159,6 +162,7 @@ const makeStyles = (colors) => StyleSheet.create({
   codeBox: { flex: 1, height: 52, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, color: colors.primaryDark, fontSize: 20, fontWeight: '700' },
   codeBoxFilled: { borderColor: colors.primary },
   link: { marginTop: 18, alignItems: 'center' },
+  hint: { color: colors.muted, fontSize: 12, marginTop: -6, marginBottom: 10, paddingHorizontal: 2 },
   linkText: { color: colors.textBody, fontSize: 14 },
   linkAccent: { color: colors.brand, fontWeight: '700' },
 });

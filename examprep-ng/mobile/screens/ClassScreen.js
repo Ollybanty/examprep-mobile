@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -10,11 +10,14 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useScreenTheme } from '../theme';
-import { classesAPI, unwrapList } from '../services/api';
+import { classesAPI, errorText, unwrapList } from '../services/api';
 import { idOf, nameOf } from '../services/ui';
 import { notifyNewAssignment } from '../services/notifications';
+import { formatDateTime } from '../services/teacher';
+import { pagesOf } from '../services/studentStats';
 
 const SEEN_KEY = 'seen_assignments';
+const PAGE_SIZE = 10;
 
 const BADGES = {
   completed: { label: 'Done', done: true },
@@ -29,13 +32,39 @@ export default function ClassScreen({ route, navigation }) {
   const classId = cls?._id;
   const [assignments, setAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [error, setError] = useState('');
+
+  const fetchPage = useCallback(async (n) => {
+    const res = await classesAPI.assignments(classId, { page: n, limit: PAGE_SIZE });
+    const info = pagesOf(res?.data?.pagination, PAGE_SIZE);
+    setPage(n);
+    setPages(info.pages);
+    setTotal(info.total);
+    return unwrapList(res, 'assignments');
+  }, [classId]);
+
+  const showMore = async () => {
+    setLoadingMore(true);
+    try {
+      const list = await fetchPage(page + 1);
+      setAssignments((prev) => [...prev, ...list.filter((a) => !prev.some((p) => p._id === a._id))]);
+    } catch (err) {
+      setError(errorText(err, 'Could not load more assignments.'));
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     if (!classId) { setLoading(false); return; }
     let active = true;
     (async () => {
       try {
-        const list = unwrapList(await classesAPI.assignments(classId), 'assignments');
+        const list = await fetchPage(1);
         if (!active) return;
         setAssignments(list);
         const seenRaw = await AsyncStorage.getItem(SEEN_KEY);
@@ -45,14 +74,14 @@ export default function ClassScreen({ route, navigation }) {
           await notifyNewAssignment(nameOf(cls), nameOf(fresh[0].subject), nameOf(fresh[0].topic || 'Mixed topics'));
           await AsyncStorage.setItem(SEEN_KEY, JSON.stringify([...seen, ...fresh.map((a) => String(a._id))]));
         }
-      } catch (_) {
-        if (active) setAssignments([]);
+      } catch (err) {
+        if (active) { setAssignments([]); setError(errorText(err, 'Could not load assignments.')); }
       } finally {
         if (active) setLoading(false);
       }
     })();
     return () => { active = false; };
-  }, [classId]);
+  }, [classId, fetchPage]);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
@@ -62,7 +91,8 @@ export default function ClassScreen({ route, navigation }) {
         {cls?.subject ? `${nameOf(cls.subject)} · ` : ''}{cls?.teacher?.full_name ? `Teacher: ${cls.teacher.full_name}` : 'Class'}
       </Text>
 
-      <Text style={styles.sectionTitle}>Assignments</Text>
+      <Text style={styles.sectionTitle}>Assignments{total ? ` (${total})` : ''}</Text>
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
       {loading ? (
         <ActivityIndicator color={colors.brand} style={styles.loader} />
       ) : assignments.length === 0 ? (
@@ -83,10 +113,16 @@ export default function ClassScreen({ route, navigation }) {
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle}>{assignment.title || 'Practice assignment'}</Text>
                 <Text style={styles.cardMeta}>
-                  {nameOf(assignment.subject)} · {assignment.question_count} questions · {assignment.mode === 'cbt' ? 'CBT' : 'Practice'}
+                  {[
+                    assignment.mode === 'cbt' ? 'Timed' : 'Practice',
+                    nameOf(assignment.subject),
+                    assignment.topic ? nameOf(assignment.topic) : 'Mixed topics',
+                    `${assignment.question_count} questions`,
+                    assignment.mode === 'cbt' && assignment.duration_minutes ? `${assignment.duration_minutes} minutes` : null,
+                  ].filter(Boolean).join(' · ')}
                 </Text>
                 <Text style={styles.cardMeta}>
-                  {assignment.is_open ? 'Due' : 'Closed'} {new Date(assignment.deadline).toLocaleDateString()}
+                  {assignment.is_open ? 'Due' : 'Closed'} {formatDateTime(assignment.deadline)}
                   {status === 'completed' && progress.percentage != null ? ` · Score ${progress.percentage}%` : ''}
                 </Text>
               </View>
@@ -122,6 +158,11 @@ export default function ClassScreen({ route, navigation }) {
           );
         })
       )}
+      {!loading && page < pages ? (
+        <TouchableOpacity style={styles.moreBtn} onPress={showMore} disabled={loadingMore} testID="class-show-more">
+          {loadingMore ? <ActivityIndicator color={colors.brand} /> : <Text style={styles.moreText}>Show more</Text>}
+        </TouchableOpacity>
+      ) : null}
     </ScrollView>
   );
 }
@@ -133,6 +174,9 @@ const makeStyles = (colors) => StyleSheet.create({
   subtext: { color: colors.muted, fontSize: 13, marginBottom: 20 },
   sectionTitle: { fontSize: 18, fontWeight: '700', color: colors.primaryDark, marginBottom: 10 },
   loader: { marginTop: 30 },
+  errorText: { color: colors.danger, fontSize: 13, marginBottom: 10 },
+  moreBtn: { alignItems: 'center', paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.line, marginTop: 4 },
+  moreText: { color: colors.brand, fontWeight: '700' },
   emptyCard: { backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: colors.line },
   emptyTitle: { color: colors.primaryDark, fontSize: 17, fontWeight: '700', marginTop: 10, marginBottom: 4 },
   emptyText: { color: colors.muted, textAlign: 'center' },

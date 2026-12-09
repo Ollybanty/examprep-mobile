@@ -1,15 +1,13 @@
 import axios from 'axios';
+import { Platform } from 'react-native';
 import { tokenStore } from './tokenStore';
 
 export const API_URL =
   process.env.EXPO_PUBLIC_API_URL || 'https://examprep-ng-api.onrender.com';
 
-// Some carriers/DNS setups cannot resolve or reach onrender.com from the phone
-// (the same host also fails in the mobile browser). This proxy forwards to the
-// same backend over a different domain; used only after direct calls fail.
-export const FALLBACK_API_URL =
-  process.env.EXPO_PUBLIC_API_FALLBACK_URL ||
-  'https://8091-agrdg5yzcou664c2p63q54qfze.instabox.tech/api/v1';
+// Optional second address for the same backend, tried only after direct calls fail.
+// Off unless set, so passwords and tokens never go through a server we do not run.
+export const FALLBACK_API_URL = process.env.EXPO_PUBLIC_API_FALLBACK_URL || '';
 
 const api = axios.create({
   baseURL: `${API_URL}/api/v1`,
@@ -29,14 +27,23 @@ api.interceptors.request.use(async (config) => {
 // wake. If the first request dies mid-wake (timeout / connection reset), wait
 // 3 s and try once more — that is usually past the wake-up window.
 const RETRYABLE_CODES = new Set(['ECONNABORTED', 'ECONNRESET', 'ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED']);
+
+// App.js sets this, so an expired or revoked login anywhere sends the user back to log in
+let onUnauthorized = () => {};
+export const setOnUnauthorized = (fn) => { onUnauthorized = fn || (() => {}); };
+
 api.interceptors.response.use(
   (res) => res,
   async (err) => {
     const cfg = err?.config;
     if (!err || !cfg) throw err;
     const status = err?.response?.status;
+    // A wrong password on the login form is also a 401, so auth calls are left alone
+    if (status === 401 && !String(cfg.url || '').startsWith('/auth/')) onUnauthorized();
+    // A 503 that carries an error code (AI or email not set up) is a real answer, so it is not retried
     const isNetworkFailure =
-      !err.response || RETRYABLE_CODES.has(err.code) || status === 502 || status === 503 || status === 504;
+      !err.response || RETRYABLE_CODES.has(err.code) ||
+      ((status === 502 || status === 503 || status === 504) && !err.response?.data?.error?.code);
     if (!isNetworkFailure) throw err;
     if (!cfg.__coldStartRetried) {
       cfg.__coldStartRetried = true;
@@ -51,6 +58,15 @@ api.interceptors.response.use(
     throw err;
   },
 );
+
+// The server's error message, with every field problem when there are several
+export const errorText = (err, fallback = 'Please try again.') => {
+  const e = err?.response?.data?.error;
+  const details = Array.isArray(e?.details) ? e.details.map((d) => d?.message).filter(Boolean) : [];
+  if (details.length > 1) return [...new Set(details)].join('. ');
+  return e?.message || details[0] || fallback;
+};
+export const errorCode = (err) => err?.response?.data?.error?.code || '';
 
 // Backend replies are shaped as { message?, data: {...} }.
 export const unwrap = (res) => res?.data?.data ?? res?.data ?? {};
@@ -80,7 +96,7 @@ export const authAPI = {
   completeOnboarding: (exam_id, subject_ids) =>
     api.patch('/users/me/onboarding', { exam_id, subject_ids }),
   updateSettings: (settings) => api.patch('/users/me/settings', settings),
-  // token passed in, it is already removed from SecureStore
+  // token passed in, it is already removed from the phone
   logout: (token) =>
     api.post('/auth/logout', null, { headers: { Authorization: `Bearer ${token}` }, timeout: 10000 }),
   usage: (examId) => api.get('/users/me/usage', { params: examId ? { exam_id: examId } : {} }),
@@ -152,6 +168,11 @@ export const bookmarksAPI = {
   toggle: (questionId) => api.post(`/questions/${questionId}/bookmark`),
 };
 
+export const questionsAPI = {
+  // Question bank browse: answers are not included
+  list: (params = {}) => api.get('/questions', { params }),
+};
+
 export const reportsAPI = {
   reportQuestion: (questionId, reason) => api.post(`/questions/${questionId}/report`, { reason }),
 };
@@ -176,15 +197,25 @@ export const adminAPI = {
   approveTeacher: (id, decision) => api.patch(`/admin/teachers/${id}/approval`, { decision }),
   inviteAdmin: (email) => api.post('/admin/invites', { email }),
   questions: (params = {}) => api.get('/admin/questions', { params }),
+  question: (id) => api.get(`/admin/questions/${id}`),
   questionStatus: (id, status) => api.patch(`/admin/questions/${id}/status`, { status }),
   reports: (params = {}) => api.get('/admin/reports', { params }),
   resolveReport: (id, action, resolution) => api.patch(`/admin/reports/${id}`, { action, resolution }),
   createQuestion: (data) => api.post('/admin/questions', data),
   updateQuestion: (id, data) => api.patch(`/admin/questions/${id}`, data),
   draftExplanation: (id) => api.post(`/admin/questions/${id}/draft-explanation`),
-  bulkQuestions: (csvText) => {
+  bulkQuestions: async (csvText) => {
     const form = new FormData();
-    form.append('file', new Blob([csvText], { type: 'text/csv' }), 'questions.csv');
+    if (Platform.OS === 'web') {
+      form.append('file', new Blob([csvText], { type: 'text/csv' }), 'questions.csv');
+    } else {
+      // Phones upload files by uri, so write the text to a cache file first
+      const { File, Paths } = await import('expo-file-system');
+      const file = new File(Paths.cache, `questions-${Date.now()}.csv`);
+      file.create({ overwrite: true });
+      await file.write(csvText);
+      form.append('file', { uri: file.uri, name: 'questions.csv', type: 'text/csv' });
+    }
     return api.post('/admin/questions/bulk-csv', form, { headers: { 'Content-Type': 'multipart/form-data' } });
   },
 };

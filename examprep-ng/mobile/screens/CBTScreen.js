@@ -11,15 +11,17 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { AuthContext } from '../App';
-import { catalogAPI, sessionAPI, unwrap, unwrapList } from '../services/api';
+import { catalogAPI, errorCode, errorText, sessionAPI, unwrap, unwrapList } from '../services/api';
 import { confirmAction, examIdOf, idOf, nameOf, optionRows } from '../services/ui';
 import { fetchUsage, isProUser, isQuotaError, subjectUsage } from '../services/usageLimits';
 import { fetchHistory, findRunningMock } from '../services/history';
 import { Ionicons } from '@expo/vector-icons';
 import FigmaButton from '../components/FigmaButton';
+import { SESSION_FINISHED_CODES, submitMockMessage } from '../services/sessionReview';
+import { showQuotaAlert } from '../services/sessionActions';
 
 // Answering after the server timer ran out, or after another device submitted
-const FINISHED_CODES = ['SESSION_EXPIRED', 'SESSION_FINISHED'];
+const FINISHED_CODES = SESSION_FINISHED_CODES;
 
 const formatTime = (seconds) => {
   if (seconds == null) return '00:00';
@@ -165,6 +167,8 @@ export default function CBTScreen({ route, navigation }) {
   }, []);
 
   const mockDone = (subjectId) => subjectUsage(usage, subjectId)?.mock?.remaining === 0;
+  // Free plan with no mock left in any subject today. A running mock can still be resumed above.
+  const noMocksLeft = freeMocks && usage?.mocks?.limit != null && usage.mocks.remaining === 0;
 
   const finishSession = async () => {
     const ids = sessionIds.length ? sessionIds : sessionId ? [sessionId] : [];
@@ -192,9 +196,31 @@ export default function CBTScreen({ route, navigation }) {
     } catch (err) {
       submittedRef.current = false;
       setSubmitting(false);
-      const message = err?.response?.data?.error?.message || err?.message || 'Please try again.';
-      Alert.alert('Could not submit', message);
+      if (FINISHED_CODES.includes(errorCode(err))) { goToResult(); return; }
+      Alert.alert('Could not submit', errorText(err, err?.message || 'Please try again.'));
     }
+  };
+
+  // The server already finished this mock (time ran out or another device submitted), so there
+  // is nothing left to submit. Show the result straight away.
+  const goToResult = () => {
+    const ids = sessionIds.length ? sessionIds : sessionId ? [sessionId] : [];
+    if (!ids.length) return;
+    submittedRef.current = true;
+    setSubmitting(false);
+    returningFromResult.current = true;
+    navigation.navigate('Result', { sessionId: ids[0], sessionIds: ids });
+  };
+
+  const confirmSubmit = () => {
+    const answered = Object.values(answers).filter(Boolean).length;
+    const flagged = Object.values(flags).filter(Boolean).length;
+    confirmAction({
+      title: 'Submit this mock?',
+      message: submitMockMessage(questions.length, answered, flagged),
+      confirmText: 'Submit',
+      onConfirm: finishSession,
+    });
   };
 
   // The timer always calls the latest finishSession, so auto-submit cannot use a stale closure.
@@ -336,9 +362,10 @@ export default function CBTScreen({ route, navigation }) {
       try {
         const row = subjectUsage(await fetchUsage(examId), subjectId);
         if (row?.mock?.remaining === 0) {
-          Alert.alert(
-            'Daily mock limit reached',
+          showQuotaAlert(
+            navigation,
             `You've already done today's mock in ${row.subject_name}. Free users get 1 mock a day in each subject. Pick another subject, come back tomorrow, or go Premium.`,
+            'Daily mock limit reached',
           );
           return;
         }
@@ -359,8 +386,13 @@ export default function CBTScreen({ route, navigation }) {
       }
       beginSession({ list: session.questions || [], id: session._id, seconds: Number(session.seconds_remaining) || 0 });
     } catch (err) {
-      const message = err?.response?.data?.error?.message || 'Check your connection.';
-      Alert.alert(isQuotaError(err) ? 'Daily limit reached' : 'Mock unavailable', message);
+      const message = errorText(err, 'Check your connection.');
+      if (isQuotaError(err)) {
+        showQuotaAlert(navigation, message);
+        loadUsage();
+      } else {
+        Alert.alert('Mock unavailable', message);
+      }
     } finally {
       setLoading(false);
     }
@@ -440,8 +472,9 @@ export default function CBTScreen({ route, navigation }) {
         study: true,
       });
     } catch (err) {
-      const message = err?.response?.data?.error?.message || err?.message || 'Check your connection.';
-      Alert.alert(isQuotaError(err) ? 'Daily limit reached' : 'Study session unavailable', message);
+      const message = errorText(err, err?.message || 'Check your connection.');
+      if (isQuotaError(err)) showQuotaAlert(navigation, message);
+      else Alert.alert('Study session unavailable', message);
     } finally {
       setLoading(false);
     }
@@ -476,8 +509,14 @@ export default function CBTScreen({ route, navigation }) {
       }
     } catch (err) {
       // Time ran out on the server, which has already submitted it: show the result
-      if (FINISHED_CODES.includes(err?.response?.data?.error?.code)) {
-        submitRef.current();
+      if (FINISHED_CODES.includes(errorCode(err))) {
+        if (studySession) submitRef.current();
+        else goToResult();
+        return;
+      }
+      if (studySession && isQuotaError(err)) {
+        setAnswers((prev) => { const next = { ...prev }; delete next[question._id]; return next; });
+        showQuotaAlert(navigation, errorText(err));
         return;
       }
       // A lost response can make a retry hit the practice answer lock. The answer
@@ -523,8 +562,24 @@ export default function CBTScreen({ route, navigation }) {
         ...(answers[question._id] ? { selected_option: answers[question._id] } : {}),
         is_flagged_for_review: next,
       });
-    } catch (_) {
+    } catch (err) {
+      if (FINISHED_CODES.includes(errorCode(err))) { goToResult(); return; }
       setSaveError('Flag was not saved. Tap it again.');
+    }
+  };
+
+  // Mock answers can change until time is up. null tells the server to clear it.
+  const clearAnswer = async (question) => {
+    if (submitting || !answers[question._id]) return;
+    const previous = answers[question._id];
+    setAnswers((prev) => { const next = { ...prev }; delete next[question._id]; return next; });
+    setSaveError('');
+    try {
+      await sessionAPI.answer(questionSessionMap[question._id] || question._sessionId || sessionId, { question_id: question._id, selected_option: null });
+    } catch (err) {
+      if (FINISHED_CODES.includes(errorCode(err))) { goToResult(); return; }
+      setAnswers((prev) => ({ ...prev, [question._id]: previous }));
+      setSaveError('The answer was not cleared. Try again.');
     }
   };
 
@@ -546,9 +601,14 @@ export default function CBTScreen({ route, navigation }) {
             {studySession ? (
               <View style={styles.studyPill}><Text style={styles.studyPillText}>No timer</Text></View>
             ) : (
-              <View style={[styles.timerBox, timeRemaining <= 300 && styles.timerBoxDanger]}>
-                <Ionicons name="time-outline" size={16} color={timeRemaining <= 300 ? colors.danger : colors.primaryDark} />
-                <Text style={[styles.timer, timeRemaining <= 300 && styles.timerDanger]}>{formatTime(timeRemaining)}</Text>
+              <View style={styles.topRight}>
+                <View style={[styles.timerBox, timeRemaining <= 300 && styles.timerBoxDanger]}>
+                  <Ionicons name="time-outline" size={16} color={timeRemaining <= 300 ? colors.danger : colors.primaryDark} />
+                  <Text style={[styles.timer, timeRemaining <= 300 && styles.timerDanger]}>{formatTime(timeRemaining)}</Text>
+                </View>
+                <TouchableOpacity activeOpacity={0.8} disabled={submitting} onPress={confirmSubmit} style={[styles.topSubmit, submitting && styles.buttonDisabled]} testID="mock-submit-any">
+                  {submitting ? <ActivityIndicator size="small" color={colors.white} /> : <Text style={styles.topSubmitText}>Submit</Text>}
+                </TouchableOpacity>
               </View>
             )}
           </View>
@@ -567,16 +627,25 @@ export default function CBTScreen({ route, navigation }) {
               activeOpacity={0.8}
               style={[
                 styles.gridBtn,
-                index === currentQ && styles.gridBtnActive,
                 answers[item._id] && styles.gridBtnAnswered,
+                index === currentQ && styles.gridBtnActive,
                 flags[item._id] && styles.gridBtnFlagged,
               ]}
               onPress={() => setCurrentQ(index)}
+              testID={`mock-grid-${index + 1}`}
             >
               <Text style={[styles.gridBtnText, (index === currentQ || answers[item._id]) && styles.gridBtnTextActive]}>{index + 1}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
+        {!studySession ? (
+          <View style={styles.legend}>
+            <View style={styles.legendItem}><View style={[styles.legendSwatch, styles.gridBtnAnswered]} /><Text style={styles.legendText}>Answered</Text></View>
+            <View style={styles.legendItem}><View style={[styles.legendSwatch, styles.gridBtnFlagged, styles.legendFlagged]} /><Text style={styles.legendText}>Flagged</Text></View>
+            <View style={styles.legendItem}><View style={[styles.legendSwatch, styles.gridBtnActive]} /><Text style={styles.legendText}>Current</Text></View>
+            <View style={styles.legendItem}><View style={styles.legendSwatch} /><Text style={styles.legendText}>Not answered</Text></View>
+          </View>
+        ) : null}
 
         <ScrollView style={styles.qArea} contentContainerStyle={styles.qAreaContent}>
           <View style={styles.questionCard}>
@@ -601,6 +670,12 @@ export default function CBTScreen({ route, navigation }) {
               </TouchableOpacity>
             );
           })}
+          {!studySession && answers[question._id] ? (
+            <TouchableOpacity activeOpacity={0.8} disabled={submitting} onPress={() => clearAnswer(question)} style={styles.clearBtn} testID="mock-clear">
+              <Ionicons name="close-circle-outline" size={16} color={colors.muted} />
+              <Text style={styles.clearBtnText}>Clear answer</Text>
+            </TouchableOpacity>
+          ) : null}
         </ScrollView>
 
         {studySession && currentFeedback ? (
@@ -612,12 +687,12 @@ export default function CBTScreen({ route, navigation }) {
         ) : null}
 
         <View style={styles.navBar}>
-          <TouchableOpacity activeOpacity={0.8} style={[styles.navBtn, styles.navBtnGhost, currentQ === 0 && styles.navBtnDisabled]} onPress={() => setCurrentQ(Math.max(0, currentQ - 1))} disabled={currentQ === 0}>
+          <TouchableOpacity activeOpacity={0.8} style={[styles.navBtn, styles.navBtnGhost, currentQ === 0 && styles.navBtnDisabled]} onPress={() => setCurrentQ(Math.max(0, currentQ - 1))} disabled={currentQ === 0} testID="mock-prev">
             <Text style={[styles.navBtnText, styles.navBtnTextGhost]}>Prev</Text>
           </TouchableOpacity>
 
           {!studySession && (
-            <TouchableOpacity activeOpacity={0.8} disabled={submitting} style={[styles.flagBtn, flags[question._id] && styles.flagBtnActive]} onPress={() => toggleFlag(question)}>
+            <TouchableOpacity activeOpacity={0.8} disabled={submitting} style={[styles.flagBtn, flags[question._id] && styles.flagBtnActive]} onPress={() => toggleFlag(question)} testID="mock-flag">
               <Ionicons name={flags[question._id] ? 'flag' : 'flag-outline'} size={16} color={flags[question._id] ? colors.amberStrong : colors.muted} />
               <Text style={[styles.flagBtnText, flags[question._id] && styles.flagBtnTextActive]}>{flags[question._id] ? 'Flagged' : 'Flag'}</Text>
             </TouchableOpacity>
@@ -628,18 +703,11 @@ export default function CBTScreen({ route, navigation }) {
               {submitting ? <ActivityIndicator color={colors.white} /> : <Text style={styles.navBtnText}>Finish</Text>}
             </TouchableOpacity>
           ) : atLast ? (
-            <TouchableOpacity activeOpacity={0.8} style={[styles.navBtn, styles.submitBtn, submitting && styles.buttonDisabled]} onPress={() =>
-              confirmAction({
-                title: 'Submit exam?',
-                message: `You answered ${answeredCount} of ${questions.length} questions${Object.values(flags).filter(Boolean).length ? ` and flagged ${Object.values(flags).filter(Boolean).length} for review` : ''}. You can't change answers after submitting.`,
-                confirmText: 'Submit',
-                onConfirm: finishSession,
-              })
-            } disabled={submitting} testID="submit-mock">
+            <TouchableOpacity activeOpacity={0.8} style={[styles.navBtn, styles.submitBtn, submitting && styles.buttonDisabled]} onPress={confirmSubmit} disabled={submitting} testID="submit-mock">
               {submitting ? <ActivityIndicator color={colors.white} /> : <Text style={styles.navBtnText}>Submit</Text>}
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity activeOpacity={0.8} style={[styles.navBtn, styles.submitBtn]} onPress={() => setCurrentQ(currentQ + 1)}>
+            <TouchableOpacity activeOpacity={0.8} style={[styles.navBtn, styles.submitBtn]} onPress={() => setCurrentQ(currentQ + 1)} testID="mock-next">
               <Text style={styles.navBtnText}>Next</Text>
             </TouchableOpacity>
           )}
@@ -728,7 +796,16 @@ export default function CBTScreen({ route, navigation }) {
         </>
       ) : null}
 
-      <FigmaButton title={isStudy ? 'Start Study' : 'Start Mock Exam'} onPress={startCBT} loading={loading} style={{ marginTop: 24, marginBottom: 32 }} />
+      {noMocksLeft ? (
+        <View style={styles.limitCard} testID="mock-limit">
+          <Text style={styles.limitText}>You've used today's free mock in all your subjects. Come back tomorrow, or go Premium for unlimited mocks.</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('Premium')} style={styles.premiumLink} testID="mock-go-premium">
+            <Text style={styles.premiumLinkText}>Go Premium</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      <FigmaButton title={isStudy ? 'Start Study' : 'Start Mock Exam'} onPress={startCBT} loading={loading} disabled={noMocksLeft} style={{ marginTop: 24, marginBottom: 32 }} testID="mock-start" />
     </ScrollView>
   );
 }
@@ -783,7 +860,7 @@ const makeStyles = (colors) => StyleSheet.create({
   gridBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', marginVertical: 10 },
   gridBtnActive: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
   gridBtnAnswered: { backgroundColor: colors.primarySoft, borderColor: colors.brand },
-  gridBtnFlagged: { borderColor: colors.amber },
+  gridBtnFlagged: { borderColor: colors.amber, borderWidth: 2 },
   gridBtnText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
   gridBtnTextAnswered: { color: colors.primaryDark },
   gridBtnTextCurrent: { color: colors.white },
@@ -819,4 +896,18 @@ const makeStyles = (colors) => StyleSheet.create({
   flagBtnActive: { backgroundColor: colors.amberSoft, borderColor: colors.amber },
   flagBtnText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
   flagBtnTextActive: { color: colors.amberStrong },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  topSubmit: { minHeight: 36, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryDark },
+  topSubmitText: { color: colors.white, fontSize: 13, fontWeight: '700' },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendSwatch: { width: 14, height: 14, borderRadius: 4, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceAlt },
+  legendFlagged: { borderWidth: 2 },
+  legendText: { color: colors.muted, fontSize: 11 },
+  clearBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingVertical: 8, paddingHorizontal: 4, marginTop: 2 },
+  clearBtnText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+  limitCard: { marginTop: 16, padding: 14, borderRadius: 14, backgroundColor: colors.amberSoft, borderWidth: 1, borderColor: colors.amber },
+  limitText: { color: colors.textBody, fontSize: 13, lineHeight: 19 },
+  premiumLink: { alignSelf: 'flex-start', marginTop: 10, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.amber },
+  premiumLinkText: { color: colors.amberStrong, fontSize: 13, fontWeight: '700' },
 });

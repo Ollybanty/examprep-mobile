@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import FigmaButton from '../components/FigmaButton';
@@ -26,12 +26,8 @@ export default function PremiumScreen({ navigation }) {
             </View>
           ))}
         </View>
-        <FigmaButton title="Ask an admin to upgrade" onPress={() => Alert.alert('Admin-managed upgrades', 'Payments are not connected yet. An admin can upgrade your account to Pro — contact support with your account email.')} style={{ marginTop: 22 }} />
+        <FigmaButton title="Ask an admin to upgrade" onPress={() => Alert.alert('Admin-managed upgrades', 'Payments are not connected yet. An admin can upgrade your account to Pro. Contact support with your account email.')} style={{ marginTop: 22 }} />
       </View>
-
-      <TouchableOpacity style={styles.restore} onPress={() => {}}>
-        <Text style={styles.restoreText}>Restore purchase</Text>
-      </TouchableOpacity>
     </ScrollView>
   );
 }
@@ -49,6 +45,4 @@ const makeStyles = (colors) => StyleSheet.create({
   priceSub: { color: colors.muted, fontSize: 14, fontWeight: '500' },
   featureRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   featureText: { color: colors.textBody, fontSize: 14, flex: 1 },
-  restore: { alignItems: 'center', marginTop: 18, padding: 10 },
-  restoreText: { color: colors.brand, fontWeight: '600' },
 });

@@ -1,29 +1,13 @@
-import React, { useContext, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, Alert, TextInput, TouchableOpacity } from 'react-native';
+import React, { useContext } from 'react';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import { AuthContext } from '../App';
-import { adminAPI } from '../services/api';
-import FigmaButton from '../components/FigmaButton';
+import AdminInviteCard from '../components/AdminInviteCard';
 
 export default function AdminProfileScreen() {
   const { colors, styles } = useScreenTheme(makeStyles);
   const { user } = useContext(AuthContext);
-  const [email, setEmail] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const invite = async () => {
-    const value = email.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) return Alert.alert('Admin invite', 'Enter a valid email address.');
-    setBusy(true);
-    try {
-      await adminAPI.inviteAdmin(value);
-      Alert.alert('Invite sent', 'The sign-up link lasts 48 hours.');
-      setEmail('');
-    } catch (e) {
-      Alert.alert('Could not invite', e?.response?.data?.error?.message || 'Please try again.');
-    } finally { setBusy(false); }
-  };
 
   const Row = ({ label, value }) => (
     <View style={styles.row}><Text style={styles.rowLabel}>{label}</Text><Text style={styles.rowValue}>{value || '—'}</Text></View>
@@ -44,14 +28,9 @@ export default function AdminProfileScreen() {
         <Row label="Status" value={user?.is_active === false ? 'Off' : 'Active'} />
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Invite an admin</Text>
-        <Text style={styles.cardMeta}>Sends a sign-up link that lasts 48 hours. Inviting the same email again replaces the old link.</Text>
-        <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="Email address" placeholderTextColor={colors.muted} keyboardType="email-address" autoCapitalize="none" />
-        <FigmaButton title={busy ? 'Sending…' : 'Send invite'} onPress={invite} loading={busy} />
-      </View>
+      <AdminInviteCard />
 
-      <Text style={styles.hint}>Admins manage users, questions, reports and teacher approvals. Plan changes (Free/Pro) are made from Manage Students and Teachers.</Text>
+      <Text style={styles.hint}>Admins manage users, questions, reports and teacher approvals. Plan changes between Free and Pro are made for students from Manage Students.</Text>
     </ScrollView>
   );
 }

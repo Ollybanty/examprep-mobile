@@ -1,12 +1,19 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import React, { useCallback, useContext, useRef, useState } from 'react';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useScreenTheme } from '../theme';
-import { bookmarksAPI, unwrap, unwrapList } from '../services/api';
+import { AuthContext } from '../App';
+import { bookmarksAPI, errorText, unwrapList } from '../services/api';
+import { examIdOf, idOf, nameOf } from '../services/ui';
+import { formatDate, pagesOf } from '../services/studentStats';
+import { Pager, Pills, QuestionCard } from '../components/studentUi';
 
 const KEY = 'bookmarked_questions';
+const PAGE_SIZE = 10;
 
+// Kept for older callers. The server list is the real one.
 export async function getBookmarks() {
   try { const raw = await AsyncStorage.getItem(KEY); return raw ? JSON.parse(raw) : []; } catch { return []; }
 }
@@ -18,47 +25,78 @@ export async function toggleBookmark(item) {
   return next;
 }
 
-const normalize = (item) => {
-  const q = item?.question || item;
-  return {
-    id: q?._id || item?._id || item?.id,
-    stem: q?.stem_text || q?.question || item?.stem || 'Saved question',
-    subject: q?.subject?.name || item?.subject || '',
-    topic: q?.topic?.name || item?.topic || '',
-  };
-};
-
-export default function BookmarksScreen() {
+export default function BookmarksScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
+  const { user } = useContext(AuthContext);
   const [items, setItems] = useState([]);
+  const [subjectId, setSubjectId] = useState('');
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState(null);
+  const requestId = useRef(0);
 
-  const load = async () => {
+  const subjects = user?.selected_subjects || [];
+
+  const load = useCallback(async () => {
+    const mine = ++requestId.current;
     setLoading(true);
+    setError('');
     try {
-      const res = await bookmarksAPI.list({ limit: 50 });
-      const list = unwrapList(res, 'bookmarks').map(normalize).filter((x) => x.id);
+      const params = { page, limit: PAGE_SIZE };
+      if (subjectId) params.subject_id = subjectId;
+      const res = await bookmarksAPI.list(params);
+      if (mine !== requestId.current) return;
+      const info = pagesOf(res?.data?.pagination, PAGE_SIZE);
+      const list = unwrapList(res, 'bookmarks').filter((row) => row?.question?._id);
+      // Removing the last one on a page leaves it empty, so step back a page
+      if (!list.length && page > 1) { setPage(page - 1); return; }
       setItems(list);
-      await AsyncStorage.setItem(KEY, JSON.stringify(list));
-    } catch (_) {
-      const local = (await getBookmarks()).map(normalize);
-      setItems(local);
+      setTotal(info.total);
+      setPages(info.pages);
+    } catch (err) {
+      if (mine !== requestId.current) return;
+      setItems([]);
+      setError(errorText(err, 'Could not load your bookmarks.'));
     } finally {
-      setLoading(false);
+      if (mine === requestId.current) setLoading(false);
     }
+  }, [page, subjectId]);
+
+  // Reload on focus so a report or a new bookmark elsewhere shows up
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const remove = (q) => {
+    Alert.alert('Remove bookmark?', 'This question will leave your saved list.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          setBusyId(q._id);
+          try {
+            await bookmarksAPI.toggle(q._id);
+            await load();
+          } catch (err) {
+            Alert.alert('Could not remove bookmark', errorText(err));
+          } finally {
+            setBusyId(null);
+          }
+        },
+      },
+    ]);
   };
 
-  useEffect(() => { load(); }, []);
-
-  const remove = async (id) => {
-    const prev = items;
-    setItems((list) => list.filter((q) => q.id !== id));
-    try {
-      await bookmarksAPI.toggle(id); // API toggles bookmark off
-    } catch (_) {
-      setItems(prev);
-      Alert.alert('Could not remove bookmark', 'Please try again.');
-    }
+  const practise = (q) => {
+    navigation.navigate('Practice', {
+      examId: idOf(q.exam) || examIdOf(user),
+      subjectId: idOf(q.subject),
+      topicId: idOf(q.topic),
+      subjectName: nameOf(q.subject),
+      topicName: nameOf(q.topic),
+    });
   };
 
   return (
@@ -67,23 +105,42 @@ export default function BookmarksScreen() {
       <Text style={styles.title}>Bookmarks</Text>
       <Text style={styles.subtext}>Questions you saved for later review.</Text>
 
-      {loading ? <ActivityIndicator color={colors.brand} style={{ marginTop: 30 }} /> : items.length === 0 ? (
+      <Pills
+        options={[{ value: '', label: 'All' }, ...subjects.map((s) => ({ value: idOf(s), label: nameOf(s) }))]}
+        value={subjectId}
+        onChange={(v) => { setPage(1); setSubjectId(String(v)); }}
+        testIDPrefix="bookmarks-subject"
+      />
+
+      <Text style={styles.total} testID="bookmarks-total">{loading ? 'Loading…' : `${total} saved question${total === 1 ? '' : 's'}`}</Text>
+
+      {error ? <View style={styles.notice}><Text style={styles.noticeText}>{error}</Text></View> : null}
+
+      {loading ? <ActivityIndicator color={colors.brand} style={{ marginTop: 30 }} /> : items.length === 0 && !error ? (
         <View style={styles.empty}>
           <Ionicons name="bookmark-outline" size={40} color={colors.primaryMid} />
           <Text style={styles.emptyTitle}>No bookmarks yet</Text>
-          <Text style={styles.emptyText}>Saved questions from your account will appear here.</Text>
+          <Text style={styles.emptyText}>{subjectId ? 'No saved questions in this subject.' : 'Bookmark a question in a practice or the question bank and it will show here.'}</Text>
         </View>
-      ) : items.map((item) => (
-        <View key={item.id} style={styles.card}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.meta}>{item.subject || 'Subject'}{item.topic ? ` · ${item.topic}` : ''}</Text>
-            <Text style={styles.question} numberOfLines={3}>{item.stem}</Text>
-          </View>
-          <TouchableOpacity onPress={() => remove(item.id)} style={styles.removeBtn}>
-            <Ionicons name="bookmark" size={22} color={colors.brand} />
-          </TouchableOpacity>
-        </View>
-      ))}
+      ) : items.map((row) => {
+        const q = row.question;
+        return (
+          <QuestionCard
+            key={q._id}
+            question={q}
+            heading={[nameOf(q.subject), q.topic ? nameOf(q.topic) : null, q.year || null].filter(Boolean).join(' · ')}
+            note={row.bookmarked_at ? `Saved ${formatDate(row.bookmarked_at)}` : ''}
+            bookmarked
+            bookmarkLabel="Remove bookmark"
+            busy={busyId === q._id}
+            onBookmark={() => remove(q)}
+            onReport={() => navigation.navigate('ErrorReport', { questionId: q._id, questionText: q.stem_text })}
+            onPractise={idOf(q.topic) && idOf(q.subject) ? () => practise(q) : null}
+          />
+        );
+      })}
+
+      <Pager page={page} pages={pages} onChange={setPage} disabled={loading} testIDPrefix="bookmarks-page" />
     </ScrollView>
   );
 }
@@ -92,12 +149,11 @@ const makeStyles = (colors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.white, padding: 16 },
   eyebrow: { color: colors.brand, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, marginBottom: 6, marginTop: 8 },
   title: { fontSize: 30, fontWeight: '700', color: colors.primaryDark, marginBottom: 4 },
-  subtext: { color: colors.muted, fontSize: 13, lineHeight: 20, marginBottom: 16 },
+  subtext: { color: colors.muted, fontSize: 13, lineHeight: 20, marginBottom: 12 },
+  total: { color: colors.primaryDark, fontSize: 15, fontWeight: '700', marginTop: 14, marginBottom: 10 },
+  notice: { backgroundColor: colors.dangerSoft, borderLeftWidth: 3, borderLeftColor: colors.danger, padding: 12, borderRadius: 8, marginBottom: 12 },
+  noticeText: { color: colors.danger, fontSize: 13, lineHeight: 18 },
   empty: { backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 28, alignItems: 'center', borderWidth: 1, borderColor: colors.line, marginTop: 10 },
   emptyTitle: { color: colors.primaryDark, fontSize: 17, fontWeight: '700', marginTop: 10, marginBottom: 6 },
   emptyText: { color: colors.muted, textAlign: 'center', lineHeight: 20 },
-  card: { flexDirection: 'row', backgroundColor: colors.white, borderRadius: 16, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
-  meta: { color: colors.brand, fontSize: 12, fontWeight: '600', marginBottom: 6 },
-  question: { color: colors.primaryDark, fontSize: 14, lineHeight: 21 },
-  removeBtn: { paddingLeft: 12, paddingTop: 2 },
 });

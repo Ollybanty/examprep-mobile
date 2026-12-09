@@ -5,7 +5,8 @@ import { AuthContext } from '../App';
 import BrandMark from '../components/BrandMark';
 import FigmaButton from '../components/FigmaButton';
 import FigmaInput from '../components/FigmaInput';
-import { authAPI } from '../services/api';
+import { authAPI, errorCode, errorText } from '../services/api';
+import { networkMessage } from '../services/authRules';
 
 export default function TeacherLoginScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -20,11 +21,15 @@ export default function TeacherLoginScreen({ navigation }) {
     if (!email || !password) return setNotice('Please enter your email and password.');
     setLoading(true);
     try {
-      const res = await authAPI.login(email.trim(), password);
+      const res = await authAPI.login(email.trim().toLowerCase(), password);
       const data = res?.data?.data || {};
       await login(data.token, data.user);
     } catch (err) {
-      setNotice(err?.response?.data?.error?.message || 'Invalid email or password.');
+      if (errorCode(err) === 'ACCOUNT_NOT_VERIFIED') {
+        navigation.navigate('Register', { email: email.trim().toLowerCase(), step: 'otp', resend: true, role: 'teacher' });
+      } else {
+        setNotice(networkMessage(err) || errorText(err, 'Invalid email or password.'));
+      }
     } finally { setLoading(false); }
   };
 
@@ -37,13 +42,13 @@ export default function TeacherLoginScreen({ navigation }) {
           <Text style={styles.subtitle}>Welcome back! Please login to continue</Text>
         </View>
         {notice ? <View style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></View> : null}
-        <FigmaInput label="Email Address" value={email} onChangeText={setEmail} placeholder="Enter your email address" keyboardType="email-address" />
-        <FigmaInput label="Password" value={password} onChangeText={setPassword} placeholder="Enter your password" secureTextEntry />
+        <FigmaInput label="Email Address" value={email} onChangeText={setEmail} placeholder="Enter your email address" keyboardType="email-address" testID="teacher-login-email" />
+        <FigmaInput label="Password" value={password} onChangeText={setPassword} placeholder="Enter your password" secureTextEntry testID="teacher-login-password" />
         <TouchableOpacity style={styles.forgotLink} onPress={() => navigation.navigate('ForgotPassword', { email: email.trim() })}>
           <Text style={styles.forgotText}>Forgot your password? <Text style={styles.forgotAccent}>click here</Text></Text>
         </TouchableOpacity>
-        <FigmaButton title="Log In" onPress={handleLogin} loading={loading} style={{ marginTop: 8 }} />
-        <TouchableOpacity onPress={() => navigation.navigate('Register')} style={styles.link}>
+        <FigmaButton title="Log In" onPress={handleLogin} loading={loading} style={{ marginTop: 8 }} testID="teacher-login-submit" />
+        <TouchableOpacity testID="teacher-login-signup" onPress={() => navigation.navigate('Register', { role: 'teacher' })} style={styles.link}>
           <Text style={styles.linkText}>Don't have an account? <Text style={styles.linkAccent}>Sign Up</Text></Text>
         </TouchableOpacity>
       </ScrollView>

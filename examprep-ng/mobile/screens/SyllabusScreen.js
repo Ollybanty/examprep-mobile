@@ -50,6 +50,14 @@ export default function SyllabusScreen({ navigation }) {
       <Text style={styles.eyebrow}>SYLLABUS</Text>
       <Text style={styles.title}>Syllabus</Text>
       <Text style={styles.subtext}>{examName ? `Subjects and topics for ${examName}.` : 'Browse subjects and topics to guide your study.'}</Text>
+      <TouchableOpacity style={styles.bankRow} onPress={() => navigation.navigate('QuestionBank')} activeOpacity={0.85} testID="syllabus-question-bank">
+        <Ionicons name="library-outline" size={20} color={colors.brand} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.cardTitle}>Question bank</Text>
+          <Text style={styles.bankText}>Browse questions by subject, topic and year</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+      </TouchableOpacity>
       {loading ? <ActivityIndicator color={colors.brand} style={{ marginTop: 30 }} /> : subjects.map((subject) => {
         const sid = idOf(subject);
         const isOpen = open === sid;
@@ -63,7 +71,7 @@ export default function SyllabusScreen({ navigation }) {
             {isOpen ? (
               <View style={styles.topics}>
                 {!topics ? <ActivityIndicator color={colors.brand} /> : topics.length === 0 ? <Text style={styles.muted}>No topics found.</Text> : topics.map((topic) => (
-                  <TouchableOpacity key={topic._id} style={styles.topicRow} onPress={() => navigation.navigate('Practice', { subjectId: sid, topicId: topic._id, subjectName: nameOf(subject), topicName: nameOf(topic) })}>
+                  <TouchableOpacity key={topic._id} style={styles.topicRow} onPress={() => navigation.navigate('Practice', { examId: examIdOf(user), subjectId: sid, topicId: topic._id, subjectName: nameOf(subject), topicName: nameOf(topic) })}>
                     <Text style={styles.topicName}>{nameOf(topic)}</Text>
                     <Ionicons name="arrow-forward" size={16} color={colors.muted} />
                   </TouchableOpacity>
@@ -88,5 +96,7 @@ const makeStyles = (colors) => StyleSheet.create({
   topics: { borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: 16, paddingVertical: 8 },
   topicRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F0F3F8' },
   topicName: { color: colors.textBody, fontSize: 14, flex: 1, paddingRight: 10 },
+  bankRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, backgroundColor: colors.primarySoft, marginBottom: 14 },
+  bankText: { color: colors.muted, fontSize: 12, marginTop: 2 },
   muted: { color: colors.muted, paddingVertical: 10 },
 });

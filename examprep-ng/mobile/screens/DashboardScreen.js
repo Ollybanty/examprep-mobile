@@ -4,9 +4,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { AuthContext } from '../App';
 import { useFocusEffect } from '@react-navigation/native';
 import { analyticsAPI, unwrap } from '../services/api';
-import { fetchHistory, findRunningMock, resumeSession } from '../services/history';
+import { fetchHistory, resumeSession } from '../services/history';
 import { fetchUsage, isProUser } from '../services/usageLimits';
-import { examNameOf, nameOf } from '../services/ui';
+import { examIdOf, examNameOf, idOf, nameOf } from '../services/ui';
+import { findRunningSession, nextStepOf, resetTimeText, sessionSummary, trendOf } from '../services/studentStats';
+import { ScoreChart } from '../components/studentUi';
 import { radius, spacing, type, useScreenTheme } from '../theme';
 import BrandMark from '../components/BrandMark';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -20,6 +22,9 @@ export default function DashboardScreen({ navigation }) {
   const [usage, setUsage] = useState(null);
   const [streak, setStreak] = useState(null);
   const [examDate, setExamDate] = useState(null);
+  const [summary, setSummary] = useState(null);
+  const [recent, setRecent] = useState([]);
+  const [nextStep, setNextStep] = useState(null);
   const isPro = isProUser(user);
 
   useFocusEffect(
@@ -39,7 +44,10 @@ export default function DashboardScreen({ navigation }) {
           strong: masteryData ? rows.filter((row) => row.status === 'strong').length : null,
           weak: masteryData ? rows.filter((row) => row.status === 'weak').length : null,
         });
-        setRunning(history ? findRunningMock(history.sessions) || null : null);
+        setRunning(history ? findRunningSession(history.sessions) : null);
+        setSummary(history ? sessionSummary(history.sessions) : null);
+        setRecent(history ? trendOf(history.sessions, 'all', 7) : []);
+        setNextStep(history || masteryData ? nextStepOf(masteryData, history?.sessions || []) : null);
         setUsage(today);
         setStreak(computeStreak((history?.sessions || []).map(sessionDateOf)));
         AsyncStorage.getItem('exam_date_v1').then((v) => { if (active) setExamDate(v || null); }).catch(() => {});
@@ -53,6 +61,21 @@ export default function DashboardScreen({ navigation }) {
   const firstName = (user?.full_name || user?.name || 'Student').split(' ')[0];
   const subjects = (user?.selected_subjects || []).map(nameOf).slice(0, 3).join(' · ');
   const daysLeft = daysUntil(examDate);
+
+  const followNextStep = () => {
+    if (!nextStep) return;
+    if (nextStep.kind === 'weak') {
+      navigation.navigate('Practice', {
+        examId: examIdOf(user),
+        subjectId: idOf(nextStep.subject),
+        topicId: idOf(nextStep.topic),
+        subjectName: nameOf(nextStep.subject),
+        topicName: nameOf(nextStep.topic),
+      });
+      return;
+    }
+    navigation.navigate(nextStep.kind === 'mock' ? 'CBT' : 'Practice');
+  };
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
@@ -82,14 +105,28 @@ export default function DashboardScreen({ navigation }) {
       </View>
 
       {running ? (
-        <TouchableOpacity style={styles.runningCard} activeOpacity={0.85} onPress={() => resumeSession(navigation, running)}>
+        <TouchableOpacity style={styles.runningCard} activeOpacity={0.85} onPress={() => resumeSession(navigation, running)} testID="dashboard-resume">
           <Ionicons name="time-outline" size={20} color={colors.amberStrong} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.runningTitle}>Your {nameOf(running.subject)} mock is still running</Text>
-            <Text style={styles.runningText}>Tap to continue. The timer keeps going.</Text>
+            <Text style={styles.runningTitle}>
+              {running.mode === 'cbt' ? `Your ${nameOf(running.subject)} mock is still running` : `You have an unfinished practice in ${nameOf(running.subject)}`}
+            </Text>
+            <Text style={styles.runningText}>{running.mode === 'cbt' ? 'Tap to continue. The timer keeps going.' : 'Tap to carry on where you stopped.'}</Text>
           </View>
           <Ionicons name="arrow-forward" size={18} color={colors.primaryDark} />
         </TouchableOpacity>
+      ) : null}
+
+      {nextStep ? (
+        <View style={styles.nextCard} testID="dashboard-next-step">
+          <Text style={styles.nextEyebrow}>YOUR NEXT STEP</Text>
+          <Text style={styles.nextTitle}>{nextStep.title}</Text>
+          <Text style={styles.nextText}>{nextStep.text}</Text>
+          <TouchableOpacity style={styles.nextBtn} activeOpacity={0.85} onPress={followNextStep} testID="dashboard-next-step-go">
+            <Text style={styles.nextBtnText}>{nextStep.action}</Text>
+            <Ionicons name="arrow-forward" size={16} color={colors.brand} />
+          </TouchableOpacity>
+        </View>
       ) : null}
 
       {usage ? (
@@ -105,7 +142,7 @@ export default function DashboardScreen({ navigation }) {
                   {row.subject_name}: {row.answered}/{row.limit} practice questions{row.mock?.remaining === 0 ? ' · mock done' : ''}
                 </Text>
               ))}
-              <Text style={styles.usageHint}>Free limits reset at midnight.</Text>
+              <Text style={styles.usageHint}>Free plan limits reset at {resetTimeText(usage.resets_at)}.</Text>
             </>
           )}
         </View>
@@ -138,10 +175,36 @@ export default function DashboardScreen({ navigation }) {
         </View>
       ) : null}
 
+      <View style={[styles.stats, { marginBottom: 10 }]}>
+        <Stat
+          label="Sessions done"
+          value={summary ? summary.finished : null}
+          detail={summary ? `${summary.practiceCount} practice · ${summary.mockCount} mock${summary.mockCount === 1 ? '' : 's'}` : ''}
+          icon="time-outline"
+          color={colors.brand}
+          bg={colors.primarySoft}
+          testID="dashboard-sessions"
+        />
+        <Stat
+          label="Average score"
+          value={summary?.average == null ? null : `${summary.average}%`}
+          icon="trending-up-outline"
+          color={colors.brand}
+          bg={colors.primarySoft}
+          testID="dashboard-average"
+        />
+      </View>
       <View style={styles.stats}>
-        <Stat label="Sessions" value={stats.sessions} icon="time-outline" color={colors.brand} bg={colors.primarySoft} />
-        <Stat label="Strong" value={stats.strong} icon="checkmark-circle-outline" color={colors.successDeep} bg={colors.successSoft} />
+        <Stat label="Strong topics" value={stats.strong} icon="checkmark-circle-outline" color={colors.successDeep} bg={colors.successSoft} />
         <Stat label="To fix" value={stats.weak} icon="alert-circle-outline" color={colors.amberStrong} bg={colors.amberSoft} />
+      </View>
+
+      <View style={styles.recentCard} testID="dashboard-recent-scores">
+        <View style={styles.recentHead}>
+          <Text style={styles.usageTitle}>Recent scores</Text>
+          {recent.length ? <Text style={styles.recentLatest}>Latest: {recent[recent.length - 1].pct}%</Text> : null}
+        </View>
+        <ScoreChart points={recent} height={100} emptyText="Your scores will show here after your first session." />
       </View>
 
       <Text style={styles.sectionLabel}>Quick actions</Text>
@@ -151,6 +214,8 @@ export default function DashboardScreen({ navigation }) {
         <ActionCard title="Progress" detail="Track your mastery" icon="trending-up-outline" onPress={() => navigation.navigate('Progress')} colors={colors} styles={styles} />
         <ActionCard title="Syllabus" detail="Browse subjects/topics" icon="list-outline" onPress={() => navigation.navigate('Syllabus')} colors={colors} styles={styles} />
         <ActionCard title="Bookmarks" detail="Saved questions" icon="bookmark-outline" onPress={() => navigation.navigate('Bookmarks')} colors={colors} styles={styles} />
+        <ActionCard title="Question Bank" detail="Browse past questions" icon="library-outline" onPress={() => navigation.navigate('QuestionBank')} colors={colors} styles={styles} testID="dashboard-question-bank" />
+        <ActionCard title="Analytics" detail="Trends and topic mastery" icon="stats-chart-outline" onPress={() => navigation.navigate('Analytics')} colors={colors} styles={styles} />
         <ActionCard title="Join a Class" detail="Use teacher code" icon="people-outline" onPress={() => navigation.navigate('ClassJoin')} colors={colors} styles={styles} />
       </View>
 
@@ -166,22 +231,23 @@ export default function DashboardScreen({ navigation }) {
   );
 }
 
-function Stat({ label, value, icon, color, bg }) {
+function Stat({ label, value, detail, icon, color, bg, testID }) {
   const { colors, styles } = useScreenTheme(makeStyles);
   return (
-    <View style={styles.stat}>
+    <View style={styles.stat} testID={testID}>
       <View style={[styles.statIcon, { backgroundColor: bg }]}>
         <Ionicons name={icon} size={18} color={color} />
       </View>
       <Text style={[styles.statValue, { color: colors.primaryDark }]}>{value == null ? '—' : value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
+      {detail ? <Text style={styles.statDetail}>{detail}</Text> : null}
     </View>
   );
 }
 
-function ActionCard({ title, detail, icon, onPress, colors, styles }) {
+function ActionCard({ title, detail, icon, onPress, colors, styles, testID }) {
   return (
-    <TouchableOpacity style={styles.actionCard} activeOpacity={0.85} onPress={onPress}>
+    <TouchableOpacity style={styles.actionCard} activeOpacity={0.85} onPress={onPress} testID={testID}>
       <View style={styles.actionIcon}>
         <Ionicons name={icon} size={22} color={colors.brand} />
       </View>
@@ -223,6 +289,16 @@ const makeStyles = (colors) =>
     statIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
     statValue: { fontSize: 24, fontWeight: '700' },
     statLabel: { color: colors.muted, fontSize: 12, marginTop: 2 },
+    statDetail: { color: colors.muted, fontSize: 11, marginTop: 4 },
+    recentCard: { padding: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, marginBottom: 22 },
+    recentHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+    recentLatest: { color: colors.muted, fontSize: 12, fontWeight: '600' },
+    nextCard: { padding: 16, borderRadius: 16, backgroundColor: colors.primarySoft, marginBottom: 16 },
+    nextEyebrow: { color: colors.brand, fontSize: 11, fontWeight: '700', letterSpacing: 1.2, marginBottom: 6 },
+    nextTitle: { color: colors.primaryDark, fontSize: 17, fontWeight: '700', marginBottom: 4 },
+    nextText: { color: colors.textBody, fontSize: 13, lineHeight: 19 },
+    nextBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 12, paddingVertical: 9, paddingHorizontal: 14, borderRadius: 10, backgroundColor: colors.white },
+    nextBtnText: { color: colors.brand, fontWeight: '700', fontSize: 13 },
     sectionLabel: { color: colors.primaryDark, fontSize: 18, fontWeight: '700', marginBottom: 12 },
     runningCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: colors.amberSoft, borderWidth: 1, borderColor: colors.amber, marginBottom: 16 },
     runningTitle: { color: colors.primaryDark, fontSize: 14, fontWeight: '700' },

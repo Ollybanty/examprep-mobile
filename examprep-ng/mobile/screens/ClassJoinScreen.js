@@ -11,7 +11,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
-import { classesAPI, unwrap, unwrapList } from '../services/api';
+import { classesAPI, errorText, unwrap, unwrapList } from '../services/api';
+import { formatDate } from '../services/studentStats';
 import { nameOf } from '../services/ui';
 import FigmaButton from '../components/FigmaButton';
 
@@ -32,8 +33,9 @@ export default function ClassJoinScreen({ navigation }) {
   useEffect(() => { loadClasses(); }, []);
 
   const join = async () => {
-    if (code.trim().length < 4) {
-      Alert.alert('Enter a code', 'Ask your teacher for the class join code.');
+    // The server only accepts 6 letters or numbers
+    if (!/^[A-Z0-9]{6}$/.test(code.trim())) {
+      Alert.alert('Enter a code', 'The join code is 6 letters or numbers. Ask your teacher for it.');
       return;
     }
     setLoading(true);
@@ -45,8 +47,7 @@ export default function ClassJoinScreen({ navigation }) {
       ]);
       setCode('');
     } catch (err) {
-      const message = err?.response?.data?.error?.message || 'Check the code and try again.';
-      Alert.alert('Could not join', message);
+      Alert.alert('Could not join', errorText(err, 'Check the code and try again.'));
     } finally {
       setLoading(false);
     }
@@ -65,11 +66,13 @@ export default function ClassJoinScreen({ navigation }) {
           placeholder="e.g. PHY7K2"
           placeholderTextColor={colors.faint}
           value={code}
-          onChangeText={(v) => setCode(v.toUpperCase())}
+          onChangeText={(v) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
           autoCapitalize="characters"
-          maxLength={12}
+          autoCorrect={false}
+          maxLength={6}
+          testID="class-join-code"
         />
-        <FigmaButton title="Join Class" onPress={join} loading={loading} style={{ marginTop: 14 }} />
+        <FigmaButton title="Join Class" onPress={join} loading={loading} style={{ marginTop: 14 }} testID="class-join-submit" />
       </View>
 
       <Text style={styles.sectionTitle}>Your classes</Text>
@@ -88,6 +91,7 @@ export default function ClassJoinScreen({ navigation }) {
             <Text style={styles.cardMeta}>
               {cls.subject ? `${nameOf(cls.subject)} · ` : ''}{cls.teacher?.full_name ? `Teacher: ${cls.teacher.full_name}` : 'Class'}
             </Text>
+            {cls.joined_at ? <Text style={styles.cardMeta}>Joined {formatDate(cls.joined_at)}</Text> : null}
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </TouchableOpacity>

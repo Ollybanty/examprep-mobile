@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useContext } from 'react';
+import React, { useCallback, useEffect, useState, useContext } from 'react';
 import {
   View,
   Text,
@@ -10,8 +10,11 @@ import {
   TextInput,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import { AuthContext } from '../App';
 import { examNameOf, nameOf } from '../services/ui';
+import { authAPI, unwrap } from '../services/api';
+import { formatDate, mockUsageText, practiceUsageText, resetTimeText } from '../services/studentStats';
 import {
   getReminderSettings,
   scheduleDailyReminder,
@@ -30,6 +33,15 @@ export default function SettingsScreen({ navigation }) {
   const [reminder, setReminder] = useState({ enabled: false, hour: 18, minute: 0 });
     const [examDateInput, setExamDateInput] = useState('');
   const [studyPrefs, setStudyPrefs] = useState(null);
+  const [usage, setUsage] = useState(null);
+
+  // Fresh numbers each time the tab opens, since practice elsewhere changes them
+  useFocusEffect(useCallback(() => {
+    if (!isStudent) return undefined;
+    let active = true;
+    authAPI.usage().then((res) => { if (active) setUsage(unwrap(res)); }).catch(() => {});
+    return () => { active = false; };
+  }, [isStudent, user?.target_exam]));
 
     useEffect(() => {
       let active = true;
@@ -96,17 +108,50 @@ export default function SettingsScreen({ navigation }) {
         <Text style={styles.sectionTitle}>Account</Text>
         <Text style={styles.value}>{user?.full_name || user?.name || 'Student'}</Text>
         <Text style={styles.rowSub}>{user?.email}</Text>
+        {user?.created_at ? <Text style={styles.rowSub} testID="settings-member-since">Member since {formatDate(user.created_at)}</Text> : null}
         {isStudent ? (
           <>
-            <Text style={styles.rowSub}>{examNameOf(user)} · {isPro ? 'Pro plan' : 'Free plan'}</Text>
-            <Text style={styles.rowSub}>Subjects: {(user?.selected_subjects || []).map(nameOf).join(', ') || 'not set up yet'}</Text>
-        {studyPrefs?.goal ? <Text style={styles.rowSub}>Goal: {studyPrefs.goal}</Text> : null}
-        {studyPrefs?.studyTime ? <Text style={styles.rowSub}>Study time: {studyPrefs.studyTime}</Text> : null}
+            <Text style={styles.rowSub}>{isPro ? 'Pro plan' : 'Free plan'}</Text>
+            {studyPrefs?.goal ? <Text style={styles.rowSub}>Goal: {studyPrefs.goal}</Text> : null}
+            {studyPrefs?.studyTime ? <Text style={styles.rowSub}>Study time: {studyPrefs.studyTime}</Text> : null}
           </>
         ) : (
           <Text style={styles.rowSub}>{user?.role === 'admin' ? 'Admin' : 'Teacher'} account</Text>
         )}
       </View>
+
+      {isStudent ? (
+        <View style={styles.card}>
+          <View style={styles.cardHeadRow}>
+            <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>Exam and subjects</Text>
+            <TouchableOpacity style={styles.changeBtn} onPress={() => navigation.navigate('Onboarding', { edit: true })} testID="settings-change-subjects">
+              <Text style={styles.changeBtnText}>Change</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.rowLabel}>{examNameOf(user)}</Text>
+          <Text style={styles.rowSub}>{(user?.selected_subjects || []).map(nameOf).join(', ') || 'Not set up yet'}</Text>
+        </View>
+      ) : null}
+
+      {isStudent && usage ? (
+        <View style={styles.card} testID="settings-usage">
+          <Text style={styles.sectionTitle}>Used today</Text>
+          {(usage.practice || []).map((row) => (
+            <View key={row.subject_id} style={styles.usageRow}>
+              <Text style={styles.usageName}>{row.subject_name || 'Subject'}</Text>
+              <Text style={styles.usageValue}>{practiceUsageText(row)}</Text>
+            </View>
+          ))}
+          {(usage.practice || []).length === 0 ? <Text style={styles.rowSub}>No subjects yet.</Text> : null}
+          <View style={[styles.usageRow, styles.usageMocks]}>
+            <Text style={styles.usageName}>Mock exams</Text>
+            <Text style={styles.usageValue}>{mockUsageText(usage.mocks)}</Text>
+          </View>
+          <Text style={styles.focusHint}>
+            {usage.plan_tier === 'pro' ? 'Pro plan: no daily limit.' : `Free plan limits reset at ${resetTimeText(usage.resets_at)}.`}
+          </Text>
+        </View>
+      ) : null}
 
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Appearance</Text>
@@ -136,6 +181,7 @@ export default function SettingsScreen({ navigation }) {
         <Row label="Focus mode" sublabel="Hide the tab bar during practice and mocks" onPress={() => navigation.navigate('Focus')} />
         <Row label="Weak topics" sublabel="See topics that need more practice" onPress={() => navigation.navigate('WeakTopics')} />
         <Row label="Bookmarks" sublabel="Saved questions for later" onPress={() => navigation.navigate('Bookmarks')} />
+        <Row label="Question bank" sublabel="Browse questions by subject, topic and year" onPress={() => navigation.navigate('QuestionBank')} />
         <Row label="Progress" sublabel="Track your learning progress" onPress={() => navigation.navigate('Progress')} />
         <Row label="Analytics" sublabel="Performance trends and scores" onPress={() => navigation.navigate('Analytics')} />
         <Row label="Syllabus" sublabel="Browse subjects and topics" onPress={() => navigation.navigate('Syllabus')} />
@@ -196,6 +242,13 @@ const makeStyles = (colors) => StyleSheet.create({
   title: { fontSize: 30, fontWeight: '700', color: colors.primaryDark, marginBottom: 16 },
   card: { backgroundColor: colors.white, borderRadius: 16, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: colors.line },
   sectionTitle: { color: colors.primaryDark, fontWeight: '700', fontSize: 16, marginBottom: 10 },
+  cardHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  changeBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: colors.brand },
+  changeBtnText: { color: colors.brand, fontWeight: '700', fontSize: 13 },
+  usageRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 6 },
+  usageMocks: { borderTopWidth: 1, borderTopColor: colors.line, marginTop: 4, paddingTop: 10 },
+  usageName: { color: colors.textBody, fontSize: 14, flex: 1 },
+  usageValue: { color: colors.primaryDark, fontSize: 14, fontWeight: '700' },
   value: { color: colors.primaryDark, fontSize: 18, fontWeight: '700', marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.line },
   rowLabel: { color: colors.textBody, fontSize: 14, fontWeight: '600' },

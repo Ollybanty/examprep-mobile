@@ -8,6 +8,7 @@ import { nameOf } from '../services/ui';
 import { formatDateTime, modeLabel, plural, serverMessage, shareJoinCode } from '../services/teacher';
 
 const STUDENT_PAGE = 20;
+const ASSIGNMENT_PAGE = 20;
 
 export default function TeacherClassScreen({ route, navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -17,6 +18,9 @@ export default function TeacherClassScreen({ route, navigation }) {
   const [studentTotal, setStudentTotal] = useState(0);
   const [studentPage, setStudentPage] = useState(1);
   const [assignments, setAssignments] = useState([]);
+  const [assignmentTotal, setAssignmentTotal] = useState(0);
+  const [assignmentPage, setAssignmentPage] = useState(1);
+  const [loadingMoreAssignments, setLoadingMoreAssignments] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
@@ -29,7 +33,7 @@ export default function TeacherClassScreen({ route, navigation }) {
         const [list, s, a] = await Promise.all([
           teacherAPI.listClasses(),
           teacherAPI.classStudents(classId, { limit: STUDENT_PAGE, page: 1 }),
-          teacherAPI.assignments(classId, { limit: 50 }),
+          teacherAPI.assignments(classId, { limit: ASSIGNMENT_PAGE, page: 1 }),
         ]);
         if (!active) return;
         const found = unwrapList(list, 'classes').find((c) => String(c._id) === String(classId));
@@ -38,7 +42,10 @@ export default function TeacherClassScreen({ route, navigation }) {
         setStudents(unwrapList(s, 'students'));
         setStudentTotal(s?.data?.pagination?.total ?? 0);
         setStudentPage(1);
-        setAssignments(unwrapList(a, 'assignments'));
+        const firstAssignments = unwrapList(a, 'assignments');
+        setAssignments(firstAssignments);
+        setAssignmentTotal(a?.data?.pagination?.total ?? firstAssignments.length);
+        setAssignmentPage(1);
         setError('');
       } catch (err) {
         if (active) setError(serverMessage(err, 'Could not load this class. Try again.'));
@@ -58,6 +65,20 @@ export default function TeacherClassScreen({ route, navigation }) {
     } finally { setLoadingMore(false); }
   };
 
+  const loadMoreAssignments = async () => {
+    setLoadingMoreAssignments(true);
+    try {
+      const res = await teacherAPI.assignments(classId, { limit: ASSIGNMENT_PAGE, page: assignmentPage + 1 });
+      const more = unwrapList(res, 'assignments');
+      // Skip any that moved pages because a new assignment was set meanwhile
+      setAssignments((current) => [...current, ...more.filter((m) => !current.some((c) => String(c._id) === String(m._id)))]);
+      setAssignmentTotal(res?.data?.pagination?.total ?? assignmentTotal);
+      setAssignmentPage(assignmentPage + 1);
+    } catch (err) {
+      setError(serverMessage(err, 'Could not load more assignments. Try again.'));
+    } finally { setLoadingMoreAssignments(false); }
+  };
+
   if (loading && !cls) return <View style={styles.center}><ActivityIndicator color={colors.brand} /></View>;
 
   return (
@@ -65,7 +86,7 @@ export default function TeacherClassScreen({ route, navigation }) {
       <Text style={styles.eyebrow}>CLASS</Text>
       <Text style={styles.title}>{cls?.name || 'Class'}</Text>
       <Text style={styles.subtext}>{cls?.subject ? nameOf(cls.subject) : 'All subjects'} · {plural(studentTotal, 'student')}</Text>
-      {route.params?.created ? <Text style={styles.success}>Assignment set. Your students have been emailed.</Text> : null}
+      {route.params?.created ? <Text testID="class-created-banner" style={styles.success}>Assignment set. Your students have been emailed.</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {cls?.join_code ? (
@@ -86,7 +107,7 @@ export default function TeacherClassScreen({ route, navigation }) {
         <TouchableOpacity style={styles.action} onPress={() => navigation.navigate('StudentPerformance', { classId })}><Ionicons name="bar-chart-outline" size={20} color={colors.brand} /><Text style={styles.actionText}>View results</Text></TouchableOpacity>
       </View>
 
-      <Text style={styles.section}>Assignments</Text>
+      <Text style={styles.section}>Assignments{assignmentTotal ? ` (${assignmentTotal})` : ''}</Text>
       {loading ? <ActivityIndicator color={colors.brand} /> : assignments.length === 0 ? <Text style={styles.muted}>No assignments yet.</Text> : assignments.map((a) => (
         <View key={a._id} style={styles.card}>
           <View style={styles.cardTop}>
@@ -101,6 +122,12 @@ export default function TeacherClassScreen({ route, navigation }) {
         </View>
       ))}
 
+      {!loading && assignments.length < assignmentTotal ? (
+        <TouchableOpacity testID="class-assignments-more" style={styles.more} onPress={loadMoreAssignments} disabled={loadingMoreAssignments}>
+          {loadingMoreAssignments ? <ActivityIndicator color={colors.brand} /> : <Text style={styles.moreText}>Show more assignments</Text>}
+        </TouchableOpacity>
+      ) : null}
+
       <Text style={styles.section}>Students</Text>
       {loading ? null : students.length === 0 ? <Text style={styles.muted}>No students yet. Share the join code with your class.</Text> : students.map((s, i) => (
         <View key={s._id} style={styles.studentRow}>
@@ -109,7 +136,7 @@ export default function TeacherClassScreen({ route, navigation }) {
         </View>
       ))}
       {students.length < studentTotal ? (
-        <TouchableOpacity style={styles.more} onPress={loadMoreStudents} disabled={loadingMore}>
+        <TouchableOpacity testID="class-students-more" style={styles.more} onPress={loadMoreStudents} disabled={loadingMore}>
           {loadingMore ? <ActivityIndicator color={colors.brand} /> : <Text style={styles.moreText}>Show more students</Text>}
         </TouchableOpacity>
       ) : null}

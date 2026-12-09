@@ -1,10 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useScreenTheme } from '../theme';
-import { teacherAPI, unwrapList, catalogAPI } from '../services/api';
+import { teacherAPI, unwrapList, catalogAPI, errorText } from '../services/api';
 import { idOf, nameOf } from '../services/ui';
+import { DEFAULT_DEADLINE_TIME, daysFromToday, parseDeadline, timedMinutes } from '../services/teacherDeadline';
 import FigmaButton from '../components/FigmaButton';
 import FigmaInput from '../components/FigmaInput';
+
+const TITLE_MAX = 120;
+const MAX_QUESTIONS = 100;
+const PRACTICE_DEFAULT = 10;
+const QUICK_DATES = [['Tomorrow', 1], ['In 3 days', 3], ['In a week', 7]];
 
 export default function CreateAssignmentScreen({ route, navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -18,25 +24,51 @@ export default function CreateAssignmentScreen({ route, navigation }) {
   const [topicId, setTopicId] = useState('');
   const [title, setTitle] = useState('');
   const [mode, setMode] = useState('practice');
-  const [questionCount, setQuestionCount] = useState('10');
-  const [deadline, setDeadline] = useState('');
+  const [questionCount, setQuestionCount] = useState('');
+  const [deadlineDate, setDeadlineDate] = useState('');
+  const [deadlineTime, setDeadlineTime] = useState(DEFAULT_DEADLINE_TIME);
+  const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  // The class's own subject wins whenever the subject list has it
+  const preferredSubject = useRef('');
+  const subjectsRef = useRef([]);
+
+  const classSubjectId = (id, list = classes) => {
+    const found = list.find((c) => String(c._id) === String(id));
+    return found?.subject ? String(idOf(found.subject)) : '';
+  };
 
   useEffect(() => {
     if (!classes.length) {
-      teacherAPI.listClasses().then((res) => setClasses(unwrapList(res, 'classes'))).catch(() => {});
+      teacherAPI.listClasses().then((res) => {
+        const list = unwrapList(res, 'classes').filter((c) => c.is_active !== false);
+        setClasses(list);
+        if (classId) {
+          preferredSubject.current = classSubjectId(classId, list);
+          if (subjectsRef.current.some((x) => String(idOf(x)) === preferredSubject.current)) setSubjectId(preferredSubject.current);
+        }
+      }).catch(() => {});
+    } else if (classId) {
+      preferredSubject.current = classSubjectId(classId);
     }
     catalogAPI.exams().then((res) => {
       const list = unwrapList(res, 'exams');
       setExams(list);
       if (list[0]) setExamId((cur) => cur || idOf(list[0]));
     }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (!examId) { setSubjects([]); return; }
     catalogAPI.subjects(examId)
-      .then((res) => { const list = unwrapList(res, 'subjects'); setSubjects(list); setSubjectId(list[0] ? idOf(list[0]) : ''); })
+      .then((res) => {
+        const list = unwrapList(res, 'subjects');
+        setSubjects(list);
+        subjectsRef.current = list;
+        const preferred = list.find((x) => String(idOf(x)) === preferredSubject.current);
+        setSubjectId(preferred ? idOf(preferred) : list[0] ? idOf(list[0]) : '');
+      })
       .catch(() => setSubjects([]));
   }, [examId]);
 
@@ -48,52 +80,75 @@ export default function CreateAssignmentScreen({ route, navigation }) {
       .catch(() => setTopics([]));
   }, [subjectId]);
 
-  const submit = async () => {
-    if (!classId) return Alert.alert('Choose class', 'Select a class for this assignment.');
-    if (!examId || !subjectId) return Alert.alert('Exam and subject', 'Pick an exam and a subject for this assignment.');
-    if (!title.trim()) return Alert.alert('Title required', 'Enter an assignment title.');
-    const count = Number(questionCount);
-    if (!Number.isInteger(count) || count < 1 || count > 100) return Alert.alert('Question count', 'Enter a number between 1 and 100.');
-    // A date on its own means the end of that day on the phone, not midnight UTC
-    const parts = deadline.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    const due = parts ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]), 23, 59) : null;
-    if (!due || due.getDate() !== Number(parts[3]) || due.getTime() <= Date.now()) {
-      return Alert.alert('Deadline', 'Enter a future deadline date (YYYY-MM-DD).');
+  const pickClass = (id) => {
+    setClassId(id);
+    setErrors((e) => ({ ...e, class: '' }));
+    preferredSubject.current = classSubjectId(id);
+    if (preferredSubject.current && subjects.some((x) => String(idOf(x)) === preferredSubject.current)) {
+      setSubjectId(preferredSubject.current);
     }
+  };
+
+  const exam = exams.find((e) => String(idOf(e)) === String(examId));
+  const isTimed = mode === 'cbt';
+  const defaultCount = isTimed ? Number(exam?.cbt_question_count) || PRACTICE_DEFAULT : PRACTICE_DEFAULT;
+  const typedCount = Number(questionCount);
+  const shownCount = questionCount && typedCount >= 1 && typedCount <= MAX_QUESTIONS ? typedCount : defaultCount;
+  const minutes = isTimed ? timedMinutes(shownCount, exam) : null;
+  const countHint = isTimed
+    ? minutes ? `${shownCount} questions in about ${minutes} minutes, the same pace as ${nameOf(exam)}.` : ''
+    : `${shownCount} questions, with the answer shown after each one. Leave it empty for ${PRACTICE_DEFAULT}.`;
+
+  const submit = async () => {
+    const next = {};
+    if (!classId) next.class = 'Choose a class for this assignment.';
+    if (!examId || !subjectId) next.subject = 'Pick an exam and a subject.';
+    if (title.trim().length > TITLE_MAX) next.title = `Keep the title to ${TITLE_MAX} characters or fewer.`;
+    if (questionCount && (!Number.isInteger(typedCount) || typedCount < 1 || typedCount > MAX_QUESTIONS)) {
+      next.count = `Enter a number between 1 and ${MAX_QUESTIONS}, or leave it empty.`;
+    }
+    const deadline = parseDeadline(deadlineDate, deadlineTime);
+    if (!deadlineDate.trim()) next.deadline = 'Choose a deadline date.';
+    else if (deadline.error) next.deadline = deadline.error;
+    setErrors(next);
+    if (Object.values(next).some(Boolean)) return;
+
     setLoading(true);
     try {
       await teacherAPI.createAssignment(classId, {
-        title: title.trim(),
+        ...(title.trim() ? { title: title.trim() } : {}),
         exam_id: examId,
         subject_id: subjectId,
         ...(topicId ? { topic_id: topicId } : {}),
         mode,
-        question_count: count,
-        deadline: due.toISOString(),
+        ...(questionCount ? { question_count: typedCount } : {}),
+        deadline: deadline.date.toISOString(),
       });
-      Alert.alert('Assignment created', 'Your assignment has been set. Students have been emailed.', [{ text: 'OK', onPress: () => navigation.goBack() }]);
+      navigation.replace('TeacherClass', { classId, created: true });
     } catch (e) {
-      Alert.alert('Could not create assignment', e?.response?.data?.error?.message || 'Please try again.');
+      setErrors({ server: errorText(e, 'Could not set the assignment. Please try again.') });
     } finally { setLoading(false); }
   };
 
-  const Chip = ({ active, label, onPress }) => (
-    <TouchableOpacity style={[styles.chip, active && styles.chipActive]} onPress={onPress}>
+  const Chip = ({ active, label, onPress, testID }) => (
+    <TouchableOpacity testID={testID} style={[styles.chip, active && styles.chipActive]} onPress={onPress}>
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </TouchableOpacity>
   );
+  const FieldError = ({ text }) => (text ? <Text style={styles.fieldError}>{text}</Text> : null);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
       <Text style={styles.eyebrow}>TEACHER</Text>
       <Text style={styles.title}>Create Assignment</Text>
-      <Text style={styles.subtext}>Set practice or mock work for your class. Every student gets the same questions.</Text>
+      <Text style={styles.subtext}>Set practice or a timed test for your class. Every student gets the same questions.</Text>
 
       <Text style={styles.label}>Class</Text>
       <View style={styles.chipRow}>
-        {classes.map((c) => <Chip key={c._id} active={String(classId) === String(c._id)} label={nameOf(c)} onPress={() => setClassId(c._id)} />)}
-        {classes.length === 0 ? <Text style={styles.muted}>No classes yet — create one first.</Text> : null}
+        {classes.map((c) => <Chip key={c._id} testID={`assign-class-${c._id}`} active={String(classId) === String(c._id)} label={nameOf(c)} onPress={() => pickClass(c._id)} />)}
+        {classes.length === 0 ? <Text style={styles.muted}>No classes yet. Create one first.</Text> : null}
       </View>
+      <FieldError text={errors.class} />
 
       <Text style={styles.label}>Exam</Text>
       <View style={styles.chipRow}>
@@ -102,9 +157,10 @@ export default function CreateAssignmentScreen({ route, navigation }) {
 
       <Text style={styles.label}>Subject</Text>
       <View style={styles.chipRow}>
-        {subjects.map((s) => <Chip key={idOf(s)} active={String(subjectId) === String(idOf(s))} label={nameOf(s)} onPress={() => setSubjectId(idOf(s))} />)}
+        {subjects.map((x) => <Chip key={idOf(x)} active={String(subjectId) === String(idOf(x))} label={nameOf(x)} onPress={() => setSubjectId(idOf(x))} />)}
         {examId && subjects.length === 0 ? <Text style={styles.muted}>No subjects for this exam yet.</Text> : null}
       </View>
+      <FieldError text={errors.subject} />
 
       {topics.length ? (<>
         <Text style={styles.label}>Topic (optional)</Text>
@@ -114,18 +170,74 @@ export default function CreateAssignmentScreen({ route, navigation }) {
         </View>
       </>) : null}
 
-      <FigmaInput label="Assignment title" value={title} onChangeText={setTitle} placeholder="e.g. Week 3 algebra" autoCapitalize="words" />
+      <FigmaInput
+        label="Title (optional)"
+        value={title}
+        onChangeText={setTitle}
+        placeholder="Leave empty and we will name it for you"
+        autoCapitalize="sentences"
+        maxLength={TITLE_MAX}
+        error={errors.title}
+        testID="assign-title"
+      />
 
       <Text style={styles.label}>Mode</Text>
       <View style={styles.chipRow}>
-        {['practice', 'cbt'].map((m) => <Chip key={m} active={mode === m} label={m === 'cbt' ? 'CBT mock' : 'Practice'} onPress={() => setMode(m)} />)}
+        {['practice', 'cbt'].map((m) => <Chip key={m} testID={`assign-mode-${m}`} active={mode === m} label={m === 'cbt' ? 'Timed' : 'Practice'} onPress={() => setMode(m)} />)}
       </View>
 
-      <FigmaInput label="Question count" value={questionCount} onChangeText={(v) => setQuestionCount(v.replace(/[^\d]/g, ''))} placeholder="10" keyboardType="number-pad" />
-      <FigmaInput label="Deadline (YYYY-MM-DD)" value={deadline} onChangeText={setDeadline} placeholder="2026-12-31" />
+      <FigmaInput
+        label="Number of questions (optional)"
+        value={questionCount}
+        onChangeText={(v) => setQuestionCount(v.replace(/[^\d]/g, ''))}
+        placeholder={String(defaultCount)}
+        keyboardType="number-pad"
+        maxLength={3}
+        error={errors.count}
+        testID="assign-count"
+      />
+      {countHint ? <Text style={[styles.hint, { marginTop: -6, marginBottom: 10 }]}>{countHint}</Text> : null}
+
+      <Text style={styles.label}>Deadline</Text>
+      <View style={styles.chipRow}>
+        {QUICK_DATES.map(([label, days]) => {
+          const value = daysFromToday(days);
+          return (
+            <Chip
+              key={label}
+              testID={`assign-deadline-${days}`}
+              active={deadlineDate === value}
+              label={label}
+              onPress={() => { setDeadlineDate(value); setErrors((e) => ({ ...e, deadline: '' })); }}
+            />
+          );
+        })}
+      </View>
+      <View style={styles.dateRow}>
+        <FigmaInput
+          label="Date (YYYY-MM-DD)"
+          value={deadlineDate}
+          onChangeText={setDeadlineDate}
+          placeholder={daysFromToday(7)}
+          maxLength={10}
+          style={{ flex: 3 }}
+          testID="assign-deadline-date"
+        />
+        <FigmaInput
+          label="Time (HH:MM)"
+          value={deadlineTime}
+          onChangeText={setDeadlineTime}
+          placeholder={DEFAULT_DEADLINE_TIME}
+          maxLength={5}
+          style={{ flex: 2 }}
+          testID="assign-deadline-time"
+        />
+      </View>
+      <FieldError text={errors.deadline} />
       <Text style={styles.hint}>Students get the same set of questions, and an email about the assignment.</Text>
 
-      <FigmaButton title="Create Assignment" onPress={submit} loading={loading} style={{ marginTop: 10 }} />
+      {errors.server ? <Text style={styles.serverError}>{errors.server}</Text> : null}
+      <FigmaButton title="Set Assignment" onPress={submit} loading={loading} style={{ marginTop: 12 }} testID="assign-submit" />
     </ScrollView>
   );
 }
@@ -143,4 +255,7 @@ const makeStyles = (colors) => StyleSheet.create({
   chipActive: { backgroundColor: colors.primarySoft, borderColor: colors.brand },
   chipText: { color: colors.textBody, fontSize: 13, fontWeight: '500' },
   chipTextActive: { color: colors.primaryDark, fontWeight: '700' },
+  dateRow: { flexDirection: 'row', gap: 10 },
+  fieldError: { color: colors.danger, fontSize: 12, marginTop: -2, marginBottom: 8 },
+  serverError: { color: colors.danger, backgroundColor: colors.dangerSoft, borderRadius: 12, padding: 12, fontSize: 13, lineHeight: 18, marginTop: 12 },
 });

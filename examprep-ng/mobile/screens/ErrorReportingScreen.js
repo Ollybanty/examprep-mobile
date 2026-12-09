@@ -4,7 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import FigmaInput from '../components/FigmaInput';
 import FigmaButton from '../components/FigmaButton';
-import { reportsAPI } from '../services/api';
+import { errorText, reportsAPI } from '../services/api';
+
+const REASON_MAX = 1000;
 
 export default function ErrorReportingScreen({ navigation, route }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -15,19 +17,23 @@ export default function ErrorReportingScreen({ navigation, route }) {
   const [details, setDetails] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
+
+  // The server takes one reason of up to 1000 characters
+  const reason = [issue.trim(), details.trim()].filter(Boolean).join('. ');
 
   const submit = async () => {
-    const reason = [issue.trim(), details.trim()].filter(Boolean).join(' — ');
-    if (!questionId) return;
-    if (!reason) { Alert.alert('Missing info', 'Please describe the issue.'); return; }
+    if (!questionId || sent) return;
+    if (!reason) { setError('Tell us what is wrong with this question.'); return; }
+    if (reason.length > REASON_MAX) { setError(`Keep the report under ${REASON_MAX} characters. It is ${reason.length} now.`); return; }
+    setError('');
     setLoading(true);
     try {
-      await reportsAPI.reportQuestion(questionId, reason.slice(0, 1000));
+      await reportsAPI.reportQuestion(questionId, reason);
       setSent(true);
-      Alert.alert('Report sent', 'Thank you. An admin will review this question.', [{ text: 'OK', onPress: () => navigation.goBack() }]);
+      Alert.alert('Reported', "Thanks for reporting this. We'll email you when an admin has looked at it.", [{ text: 'OK', onPress: () => navigation.goBack() }]);
     } catch (e) {
-      const msg = e?.response?.data?.error?.message || 'Could not send report. Please try again.';
-      Alert.alert('Report not sent', msg);
+      setError(errorText(e, 'Could not send the report. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -41,10 +47,12 @@ export default function ErrorReportingScreen({ navigation, route }) {
         <>
           <Text style={styles.subtext}>Report this question so an admin can review it.</Text>
           {questionText ? <Text style={styles.question} numberOfLines={4}>{questionText}</Text> : null}
-          <FigmaInput label="Issue" value={issue} onChangeText={setIssue} placeholder="e.g. The marked answer is wrong" />
-          <FigmaInput label="Details (optional)" value={details} onChangeText={setDetails} placeholder="Add more details..." multiline />
-          {sent ? <Text style={styles.sent}>Report sent. Thank you.</Text> : null}
-          <FigmaButton title="Submit Report" onPress={submit} loading={loading} disabled={sent} style={{ marginTop: 8 }} />
+          <FigmaInput label="Issue" value={issue} onChangeText={setIssue} placeholder="For example, the marked answer is wrong" maxLength={REASON_MAX} testID="report-issue" />
+          <FigmaInput label="Details (optional)" value={details} onChangeText={setDetails} placeholder="Add more details" multiline maxLength={REASON_MAX} testID="report-details" />
+          <Text style={styles.counter}>{reason.length}/{REASON_MAX}</Text>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {sent ? <Text style={styles.sent} testID="report-sent">Reported. Thank you.</Text> : null}
+          <FigmaButton title={sent ? 'Reported' : 'Submit Report'} onPress={submit} loading={loading} disabled={sent} style={{ marginTop: 8 }} testID="report-submit" />
         </>
       ) : (
         <Text style={styles.subtext}>To report a wrong question or answer, open it from your results and tap Report under the question.</Text>
@@ -59,5 +67,7 @@ const makeStyles = (colors) => StyleSheet.create({
   title: { fontSize: 30, fontWeight: '700', color: colors.primaryDark, marginBottom: 8, textAlign: 'center' },
   subtext: { color: colors.muted, fontSize: 13, lineHeight: 20, marginBottom: 20, textAlign: 'center' },
   question: { color: colors.primaryDark, fontSize: 14, lineHeight: 21, backgroundColor: colors.surfaceAlt, borderRadius: 12, padding: 12, marginBottom: 16 },
+  counter: { color: colors.faint, fontSize: 11, textAlign: 'right', marginBottom: 8 },
+  error: { color: colors.danger, fontSize: 13, textAlign: 'center', marginBottom: 8 },
   sent: { color: colors.success, fontSize: 13, fontWeight: '600', textAlign: 'center', marginBottom: 8 },
 });

@@ -16,6 +16,7 @@ import * as Contacts from 'expo-contacts';
 import { emptyFocusMode, getFocusMode, saveFocusMode } from '../services/focusMode';
 import { AuthContext } from '../App';
 import { authAPI } from '../services/api';
+import StudentPomodoro from '../components/studentPomodoro';
 
 const APPS = [
   { key: 'phone', label: 'Phone calls' },
@@ -276,6 +277,8 @@ export default function FocusScreen() {
           />
         </View>
       </View>
+
+      <StudentPomodoro />
 
       <Text style={styles.section}>Where should we look?</Text>
       <View style={styles.card}>

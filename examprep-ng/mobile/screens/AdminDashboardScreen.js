@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import { adminAPI, unwrap } from '../services/api';
 import { headlineStats } from '../services/analytics';
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback } from 'react';
+import AdminAttention from '../components/AdminAttention';
 
 const ITEMS = [
   { title: 'Manage Students', icon: 'people-outline', route: 'ManageStudents', detail: 'View and manage students' },
@@ -14,7 +14,7 @@ const ITEMS = [
   { title: 'Reports', icon: 'flag-outline', route: 'ReportsAdmin', detail: 'Review student error reports' },
   { title: 'Exam Management', icon: 'library-outline', route: 'ExamManagement', detail: 'Exams and questions' },
   { title: 'Payment Management', icon: 'card-outline', route: 'PaymentManagement', detail: 'Plans and payments' },
-  { title: 'Activity Log', icon: 'time-outline', route: 'ActivityLog', detail: 'Recent admin activity' },
+  { title: 'Activity Log', icon: 'time-outline', route: 'ActivityLog', detail: 'Recently closed reports' },
   { title: 'Settings', icon: 'settings-outline', route: 'AdminSettings', detail: 'App configuration' },
   { title: 'Admin Profile', icon: 'person-circle-outline', route: 'AdminProfile', detail: 'Your admin account' },
 ];
@@ -46,6 +46,7 @@ export default function AdminDashboardScreen({ navigation }) {
           ))}
         </View>
       ) : null}
+      <AdminAttention data={data} navigation={navigation} />
       <View style={styles.grid}>
         {ITEMS.map((item) => (
           <TouchableOpacity key={item.title} style={styles.card} activeOpacity={0.85} onPress={() => navigation.navigate(item.route)}>

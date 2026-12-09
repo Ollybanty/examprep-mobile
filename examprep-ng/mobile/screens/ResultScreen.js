@@ -11,10 +11,16 @@ import {
   ActivityIndicator,
   Share,
 } from 'react-native';
-import { bookmarksAPI, sessionAPI, unwrap } from '../services/api';
-import { optionRows } from '../services/ui';
+import { Ionicons } from '@expo/vector-icons';
+import { errorText, sessionAPI, unwrap } from '../services/api';
+import { idOf, nameOf, optionRows } from '../services/ui';
+import { REVIEW_FILTERS, filterReview, optionText, outcomeOf, reviewCounts, timeTaken } from '../services/sessionReview';
+import { fetchBookmarkedIds } from '../services/sessionActions';
+import SessionQuestionActions from '../components/sessionQuestionActions';
 
 const CONFETTI_COLORS = ['#0866F5', '#2456D8', '#83B7FF', '#F59E0B', '#43A047', '#031D57'];
+
+const OUTCOME_LABELS = { correct: 'Correct', wrong: 'Wrong', skipped: 'Skipped' };
 
 function Confetti({ show }) {
   const pieces = useMemo(
@@ -76,65 +82,82 @@ function Confetti({ show }) {
   );
 }
 
+// Study mode can run several practice sessions at once, so their scores are added up
+function combineResults(results) {
+  const agg = { raw_score: 0, total_questions: 0, correct: 0, wrong: 0, skipped: 0, status: 'submitted', submitted_at: null, mode: results[0]?.mode };
+  results.forEach((r) => {
+    agg.raw_score += Number(r.raw_score ?? r.correct ?? 0);
+    agg.total_questions += Number(r.total_questions ?? 0);
+    agg.correct += Number(r.correct ?? r.raw_score ?? 0);
+    agg.wrong += Number(r.wrong ?? 0);
+    agg.skipped += Number(r.skipped ?? 0);
+    if (r.status === 'auto_submitted') agg.status = 'auto_submitted';
+    if (r.submitted_at && (!agg.submitted_at || new Date(r.submitted_at) > new Date(agg.submitted_at))) agg.submitted_at = r.submitted_at;
+  });
+  agg.percentage = agg.total_questions ? Math.round((agg.raw_score / agg.total_questions) * 100) : null;
+  return agg;
+}
+
 export default function ResultScreen({ route, navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
   const { sessionId, sessionIds, result: passedResult, reviewQuestions } = route.params || {};
+  const ids = Array.isArray(sessionIds) && sessionIds.length ? sessionIds : sessionId ? [sessionId] : [];
+  const idKey = ids.join(',');
   const [result, setResult] = useState(passedResult || null);
+  const [session, setSession] = useState(null);
   const [questions, setQuestions] = useState(reviewQuestions || passedResult?.items || []);
-  const [loading, setLoading] = useState(Boolean(sessionId) || (Array.isArray(sessionIds) && sessionIds.length > 0));
+  const [reviewError, setReviewError] = useState('');
+  const [loading, setLoading] = useState(ids.length > 0);
   const [bookmarked, setBookmarked] = useState({});
+  const [filter, setFilter] = useState('all');
+  const scrollRef = useRef(null);
+  const reviewY = useRef(0);
 
+  // Every page of bookmarks, so a student with more than 50 still sees the right state
   useEffect(() => {
-    bookmarksAPI
-      .list({ limit: 50 })
-      .then((res) => {
-        const rows = Array.isArray(res?.data?.data) ? res.data.data : [];
-        setBookmarked(Object.fromEntries(rows.map((row) => [String(row.question?._id), true])));
-      })
+    fetchBookmarkedIds()
+      .then((set) => setBookmarked(Object.fromEntries([...set].map((id) => [id, true]))))
       .catch(() => {});
   }, []);
 
-  const toggleBookmark = async (questionId) => {
-    try {
-      const payload = unwrap(await bookmarksAPI.toggle(questionId));
-      setBookmarked((prev) => ({ ...prev, [String(questionId)]: Boolean(payload.bookmarked) }));
-    } catch (_) {
-      // Leave the button as it was so tapping again retries
-    }
-  };
-
   useEffect(() => {
-    const ids = Array.isArray(sessionIds) && sessionIds.length ? sessionIds : sessionId ? [sessionId] : [];
-    if (!ids.length) return;
+    if (!ids.length) return undefined;
     let active = true;
     setLoading(true);
     (async () => {
-      try {
-        const reviews = await Promise.all(ids.map((id) => sessionAPI.review(id).then(unwrap).catch(() => null)));
-        if (!active) return;
-        const mergedQuestions = [];
-        const agg = { raw_score: 0, total_questions: 0, correct: 0, wrong: 0, skipped: 0 };
-        reviews.forEach((payload) => {
-          if (!payload) return;
-          const r = payload.result || {};
-          agg.raw_score += Number(r.raw_score ?? r.correct ?? 0);
-          agg.total_questions += Number(r.total_questions ?? 0);
-          agg.correct += Number(r.correct ?? r.raw_score ?? 0);
-          agg.wrong += Number(r.wrong ?? 0);
-          agg.skipped += Number(r.skipped ?? 0);
-          (payload.questions || []).forEach((q) => mergedQuestions.push(q));
-        });
-        const computed = agg.total_questions ? Math.round((agg.raw_score / agg.total_questions) * 100) : null;
-        setResult((current) => current || { ...agg, percentage: computed });
-        setQuestions(mergedQuestions);
-      } catch (_) {
-        // Keep the score that was passed in; the empty review below stays honest.
-      } finally {
-        if (active) setLoading(false);
+      const [reviews, first] = await Promise.all([
+        Promise.all(ids.map((id) => sessionAPI.review(id).then((res) => ({ payload: unwrap(res) })).catch((error) => ({ error })))),
+        sessionAPI.get(ids[0]).then((res) => unwrap(res).session || null).catch(() => null),
+      ]);
+      if (!active) return;
+      setSession(first);
+      const ok = reviews.filter((r) => r.payload);
+      if (ok.length) {
+        const several = ok.length > 1;
+        const merged = [];
+        ok.forEach(({ payload }) => (payload.questions || []).forEach((q) => merged.push(several ? { ...q, number: merged.length + 1 } : q)));
+        setResult(several ? combineResults(ok.map(({ payload }) => payload.result || {})) : ok[0].payload.result || passedResult || null);
+        setQuestions(merged);
+        setReviewError('');
+      } else {
+        // Keep any score passed in. The review can be refused, for example while a mock is running.
+        setReviewError(errorText(reviews[0]?.error, 'Could not load the answers. Check your connection and try again.'));
+        if (!passedResult && first && first.status !== 'in_progress') {
+          setResult({
+            mode: first.mode,
+            status: first.status,
+            submitted_at: first.submitted_at,
+            raw_score: first.raw_score,
+            total_questions: first.total_questions,
+            percentage: first.percentage,
+          });
+        }
       }
+      setLoading(false);
     })();
     return () => { active = false; };
-  }, [sessionId, Array.isArray(sessionIds) ? sessionIds.join(',') : '']);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idKey]);
 
   if (loading) {
     return (
@@ -145,40 +168,57 @@ export default function ResultScreen({ route, navigation }) {
     );
   }
 
+  const mode = result?.mode || session?.mode || null;
+  const isMock = mode === 'cbt';
   const correct = result?.raw_score ?? result?.correct ?? 0;
   const total = result?.total_questions ?? 0;
-  const percentage = result?.percentage ?? (total ? Math.round((correct / total) * 100) : null);
+  const percentage = result?.percentage != null ? Math.round(Number(result.percentage)) : total ? Math.round((correct / total) * 100) : null;
   const strongPass = percentage != null && percentage >= 75;
   const passed = percentage != null && percentage >= 50;
   const celebration = strongPass
-    ? { icon: '🏆', title: 'Outstanding!', text: 'You smashed it - cup is yours! 🎉🎊', color: '#f59e0b' }
+    ? { icon: '🏆', title: 'Outstanding!', text: 'You smashed it. The cup is yours! 🎉', color: '#f59e0b' }
     : passed
-      ? { icon: '🎉', title: 'Nice work!', text: 'You got over half - keep the streak going! 🎊', color: colors.teal }
-      : { icon: '💪', title: 'Keep pushing', text: "Not there yet - review the misses and run it back.", color: colors.amber };
+      ? { icon: '🎉', title: 'Nice work!', text: 'You got over half. Keep the streak going!', color: colors.teal }
+      : { icon: '💪', title: 'Keep pushing', text: 'Not there yet. Review the misses and go again.', color: colors.amber };
+  const autoSubmitted = result?.status === 'auto_submitted';
+  const took = timeTaken(session?.started_at, result?.submitted_at || session?.submitted_at);
+  const subjectLabel = session?.subject ? nameOf(session.subject) : null;
 
-  const rows = questions.map((q, i) => ({
-    id: String(q._id || i),
-    number: q.number || i + 1,
-    stem: q.stem_text || q.question || q.stem || '',
-    options: optionRows(q.options),
-    selected: q.selected_option || q.selectedAnswer || null,
-    correct: q.correct_option || q.correctAnswer || null,
-    isCorrect: q.is_correct ?? q.isCorrect ?? false,
-    explanation: q.explanation_text || q.explanation || '',
-    topic: q.topic?.name || '',
-  }));
+  const counts = reviewCounts(questions);
+  const shown = filterReview(questions, filter);
+
+  const practiceAgain = () => {
+    if (isMock || ids.length > 1) {
+      navigation.navigate('Main', { screen: 'CBT' });
+      return;
+    }
+    const subjectId = idOf(session?.subject);
+    const examId = idOf(session?.exam);
+    navigation.navigate('Main', { screen: 'Practice', params: subjectId ? { subjectId, ...(examId ? { examId } : {}) } : {} });
+  };
+
+  const scrollToReview = () => scrollRef.current?.scrollTo({ y: reviewY.current, animated: true });
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView ref={scrollRef} style={styles.container} contentContainerStyle={{ paddingBottom: 24 }}>
       <View style={styles.scoreCard}>
         <Confetti show={passed} />
         <Text style={styles.celebrationIcon}>{celebration.icon}</Text>
         <Text style={[styles.celebrationTitle, { color: celebration.color }]}>{celebration.title}</Text>
+        <Text style={styles.modeLine}>
+          {isMock ? 'Mock completed' : 'Practice completed'}{subjectLabel ? ` · ${subjectLabel}` : ''}
+        </Text>
         <Text style={styles.score}>
           {correct}/{total}
         </Text>
         <Text style={styles.percentage}>{percentage == null ? '—' : `${percentage}%`}</Text>
         <Text style={styles.celebrationText}>{celebration.text}</Text>
+        {autoSubmitted ? (
+          <View style={styles.autoNote} testID="result-auto-submitted">
+            <Ionicons name="time-outline" size={16} color={colors.amberStrong} />
+            <Text style={styles.autoNoteText}>Time ran out, so it was submitted for you</Text>
+          </View>
+        ) : null}
         <View style={styles.breakdown}>
           <Text style={[styles.breakdownText, styles.green]}>{result?.correct ?? correct} correct</Text>
           <Text style={[styles.breakdownText, styles.red]}>{result?.wrong ?? 0} wrong</Text>
@@ -186,6 +226,19 @@ export default function ResultScreen({ route, navigation }) {
             {result?.skipped ?? 0} skipped
           </Text>
         </View>
+        {took ? <Text style={styles.timeTaken} testID="result-time">Time taken: {took}</Text> : null}
+      </View>
+
+      <View style={styles.actions}>
+        <TouchableOpacity style={[styles.actionBtn, styles.actionPrimary]} onPress={scrollToReview} activeOpacity={0.85} testID="result-review">
+          <Text style={styles.actionPrimaryText}>Review answers</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.actionBtn} onPress={practiceAgain} activeOpacity={0.85} testID="result-again">
+          <Text style={styles.actionText}>{isMock ? 'Take another mock' : 'Practice again'}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => navigation.navigate('Main', { screen: 'Dashboard' })} activeOpacity={0.85} testID="result-dashboard">
+          <Text style={styles.actionText}>Back to dashboard</Text>
+        </TouchableOpacity>
       </View>
 
       <TouchableOpacity
@@ -200,58 +253,88 @@ export default function ResultScreen({ route, navigation }) {
         <Text style={styles.shareBtnText}>Share result</Text>
       </TouchableOpacity>
 
-      <Text style={styles.sectionTitle}>Answer Review</Text>
-      {rows.length === 0 && (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyText}>No answer details available for this session.</Text>
-        </View>
-      )}
-      {rows.map((row) => (
-        <View
-          key={row.id}
-          style={[styles.reviewCard, row.isCorrect ? styles.correctCard : styles.wrongCard]}
-        >
-          <Text style={styles.qNumber}>
-            Q{row.number}
-            {row.topic ? ` · ${row.topic}` : ''}
-          </Text>
-          <Text style={styles.qText}>{row.stem}</Text>
-          {row.options.map((option) => (
-            <Text
-              key={option.label}
-              style={[
-                styles.option,
-                option.label === row.correct && styles.correctOption,
-                option.label === row.selected && option.label !== row.correct && styles.wrongOption,
-              ]}
-            >
-              {option.label}. {option.text}
-            </Text>
-          ))}
-          <Text style={styles.answerLine}>
-            Yours: {row.selected || 'Skipped'} · Correct: {row.correct || '—'}{' '}
-            {row.isCorrect ? '✅' : '❌'}
-          </Text>
-          <Text style={styles.explanation}>
-            {row.explanation || 'Explanation not available for this question'}
-          </Text>
-          <View style={styles.rowActions}>
-            <TouchableOpacity onPress={() => toggleBookmark(row.id)} activeOpacity={0.8} testID={`bookmark-${row.id}`}>
-              <Text style={styles.rowAction}>{bookmarked[row.id] ? '🔖 Bookmarked' : '🔖 Bookmark'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => navigation.navigate('ErrorReport', { questionId: row.id, questionText: row.stem })} activeOpacity={0.8} testID={`report-${row.id}`}>
-              <Text style={styles.rowAction}>⚠️ Report</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      ))}
+      <View onLayout={(e) => { reviewY.current = e.nativeEvent.layout.y; }}>
+        <Text style={styles.sectionTitle}>Answer review</Text>
+        {questions.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+            {REVIEW_FILTERS.map((f) => {
+              const active = filter === f.key;
+              return (
+                <TouchableOpacity key={f.key} onPress={() => setFilter(f.key)} style={[styles.filterChip, active && styles.filterChipActive]} activeOpacity={0.8} testID={`review-filter-${f.key}`}>
+                  <Text style={[styles.filterText, active && styles.filterTextActive]}>{f.label} ({counts[f.key]})</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+      </View>
 
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => navigation.navigate('Main', { screen: 'Dashboard' })}
-      >
-        <Text style={styles.buttonText}>Back to Dashboard</Text>
-      </TouchableOpacity>
+      {questions.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <Text style={styles.emptyText}>{reviewError || 'No answer details available for this session.'}</Text>
+        </View>
+      ) : shown.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <Text style={styles.emptyText}>No questions here.</Text>
+        </View>
+      ) : null}
+
+      {shown.map((q, i) => {
+        const id = String(q._id || i);
+        const outcome = outcomeOf(q);
+        const number = q.number || i + 1;
+        const selected = q.selected_option || null;
+        const correctOption = q.correct_option || null;
+        const topic = q.topic ? nameOf(q.topic) : '';
+        return (
+          <View key={`${id}-${number}`} style={[styles.reviewCard, outcome === 'correct' ? styles.correctCard : outcome === 'wrong' ? styles.wrongCard : styles.skippedCard]} testID={`review-${number}`}>
+            <View style={styles.cardHead}>
+              <Text style={styles.qNumber}>Question {number}</Text>
+              <View style={[styles.badge, outcome === 'correct' ? styles.badgeGreen : outcome === 'wrong' ? styles.badgeRed : styles.badgeGrey]}>
+                <Text style={[styles.badgeText, outcome === 'correct' ? styles.green : outcome === 'wrong' ? styles.red : styles.grey]}>{OUTCOME_LABELS[outcome]}</Text>
+              </View>
+              {q.is_flagged_for_review ? (
+                <View style={[styles.badge, styles.badgeAmber]}><Text style={[styles.badgeText, { color: colors.amberStrong }]}>Flagged</Text></View>
+              ) : null}
+            </View>
+            {topic ? <Text style={styles.topic}>{topic}{q.year ? ` · ${q.year}` : ''}</Text> : null}
+            <Text style={styles.qText}>{q.stem_text || q.question || ''}</Text>
+            {optionRows(q.options).map((option) => {
+              const isCorrect = correctOption && option.label === correctOption;
+              const isWrong = option.label === selected && correctOption && option.label !== correctOption;
+              return (
+                <Text key={option.label} style={[styles.option, isCorrect && styles.correctOption, isWrong && styles.wrongOption]}>
+                  {option.label}. {option.text}
+                </Text>
+              );
+            })}
+            <Text style={styles.answerLine}>
+              {selected ? `Your answer: ${optionText(q.options, selected)}` : 'You skipped this one.'}
+            </Text>
+            {correctOption ? <Text style={[styles.answerLine, styles.correctAnswerLine]}>Correct answer: {optionText(q.options, correctOption)}</Text> : null}
+            <View style={styles.whyBox}>
+              <Text style={styles.whyTitle}>Why?</Text>
+              <Text style={styles.explanation}>
+                {!correctOption
+                  ? 'Skipped practice questions keep their answer hidden. Answer it in a practice to see it.'
+                  : q.explanation_text || 'No explanation for this question yet.'}
+              </Text>
+            </View>
+            <SessionQuestionActions
+              questionId={q._id}
+              bookmarked={Boolean(bookmarked[String(q._id)])}
+              onBookmarkChange={(qid, value) => setBookmarked((prev) => ({ ...prev, [qid]: value }))}
+              testPrefix={`review-${number}`}
+            />
+          </View>
+        );
+      })}
+
+      {questions.length > 0 ? (
+        <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Main', { screen: 'Dashboard' })}>
+          <Text style={styles.buttonText}>Back to dashboard</Text>
+        </TouchableOpacity>
+      ) : null}
     </ScrollView>
   );
 }
@@ -267,36 +350,60 @@ const makeStyles = (colors) => StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: colors.lineSoft,
-    marginBottom: 20,
+    marginBottom: 16,
     overflow: 'hidden',
   },
   celebrationIcon: { fontSize: 44, marginBottom: 4 },
   celebrationTitle: { fontSize: 24, fontWeight: '800', marginBottom: 4 },
+  modeLine: { color: colors.muted, fontSize: 13, fontWeight: '600', marginBottom: 6, textAlign: 'center' },
   celebrationText: { color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 6, marginBottom: 2 },
   score: { fontSize: 48, fontWeight: '700', color: colors.primaryDark },
   percentage: { fontSize: 22, color: colors.brand, marginTop: 2, fontWeight: '700' },
+  autoNote: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.amberSoft, borderWidth: 1, borderColor: colors.amber },
+  autoNoteText: { color: colors.amberStrong, fontSize: 13, fontWeight: '600', flexShrink: 1 },
   breakdown: { flexDirection: 'row', gap: 16, marginTop: 16 },
   breakdownText: { fontSize: 13, fontWeight: '700' },
+  timeTaken: { color: colors.muted, fontSize: 13, marginTop: 10 },
   green: { color: colors.success },
   red: { color: colors.danger },
   grey: { color: colors.muted },
+  actions: { gap: 10, marginBottom: 12 },
+  actionBtn: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
+  actionPrimary: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
+  actionText: { color: colors.primaryDark, fontSize: 15, fontWeight: '700' },
+  actionPrimaryText: { color: colors.white, fontSize: 15, fontWeight: '700' },
   sectionTitle: { fontSize: 20, fontWeight: '700', color: colors.primaryDark, marginBottom: 12 },
   shareBtn: { backgroundColor: colors.brand, borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginBottom: 18 },
   shareBtnText: { color: colors.white, fontSize: 14, fontWeight: '700' },
+  filterRow: { gap: 8, paddingBottom: 12 },
+  filterChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
+  filterChipActive: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
+  filterText: { color: colors.muted, fontSize: 12, fontWeight: '600' },
+  filterTextActive: { color: colors.white },
   emptyCard: { backgroundColor: colors.surfaceAlt, borderRadius: 12, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: colors.line },
   emptyText: { color: colors.muted, textAlign: 'center' },
   reviewCard: { borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, backgroundColor: colors.white },
   correctCard: { borderColor: '#BFE7C5', backgroundColor: '#F8FCF8' },
   wrongCard: { borderColor: '#F2CACA', backgroundColor: '#FFF9F9' },
-  qNumber: { color: colors.brand, fontWeight: '700', marginBottom: 6 },
+  skippedCard: { borderColor: colors.line, backgroundColor: colors.surfaceAlt },
+  cardHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
+  qNumber: { color: colors.brand, fontWeight: '700' },
+  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
+  badgeGreen: { backgroundColor: colors.successSoft, borderColor: colors.success },
+  badgeRed: { backgroundColor: colors.dangerSoft, borderColor: colors.danger },
+  badgeGrey: { backgroundColor: colors.surfaceSoft, borderColor: colors.line },
+  badgeAmber: { backgroundColor: colors.amberSoft, borderColor: colors.amber },
+  badgeText: { fontSize: 11, fontWeight: '700' },
+  topic: { color: colors.muted, fontSize: 12, marginBottom: 6 },
   qText: { color: colors.primaryDark, fontSize: 15, lineHeight: 22, marginBottom: 8, fontWeight: '500' },
   option: { color: colors.textBody, fontSize: 13, paddingVertical: 2 },
   correctOption: { color: colors.successDeep, fontWeight: '700' },
   wrongOption: { color: colors.danger, fontWeight: '700' },
-  answerLine: { color: colors.muted, fontSize: 13, marginTop: 8 },
-  rowActions: { flexDirection: 'row', gap: 18, marginTop: 10 },
-  rowAction: { color: colors.brand, fontSize: 13, fontWeight: '600' },
-  explanation: { color: colors.muted, fontSize: 12, fontStyle: 'italic', marginTop: 6, lineHeight: 18 },
+  answerLine: { color: colors.textBody, fontSize: 13, fontWeight: '600', marginTop: 8 },
+  correctAnswerLine: { color: colors.successDeep, marginTop: 4 },
+  whyBox: { marginTop: 10, padding: 10, borderRadius: 10, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line },
+  whyTitle: { color: colors.brand, fontSize: 13, fontWeight: '700' },
+  explanation: { color: colors.textBody, fontSize: 13, marginTop: 4, lineHeight: 19 },
   button: { backgroundColor: colors.primaryDark, borderRadius: 12, padding: 16, alignItems: 'center', marginTop: 8, marginBottom: 24 },
   buttonText: { color: colors.white, fontWeight: '700', fontSize: 16 },
 });

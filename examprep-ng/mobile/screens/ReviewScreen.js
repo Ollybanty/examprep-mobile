@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,9 @@ import { useScreenTheme } from '../theme';
 import { useFocusEffect } from '@react-navigation/native';
 import { nameOf } from '../services/ui';
 import { averageScore, fetchHistory, resumeSession } from '../services/history';
+import { sessionAPI } from '../services/api';
+
+const PAGE_SIZE = 20;
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -24,30 +27,65 @@ const modeLabel = (mode) => (mode === 'cbt' ? 'CBT Mock' : 'Practice');
 
 export default function ReviewScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
+  // sessions feeds the summary and the subject chips, list is the filtered page by page view
   const [sessions, setSessions] = useState([]);
   const [total, setTotal] = useState(0);
   const [filter, setFilter] = useState('all');
+  const [subjectId, setSubjectId] = useState('');
+  const [list, setList] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [listTotal, setListTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const requestRef = useRef(0);
+
+  const loadPage = useCallback(async (nextPage) => {
+    const id = ++requestRef.current;
+    const params = { page: nextPage, limit: PAGE_SIZE };
+    if (filter !== 'all') params.mode = filter;
+    if (subjectId) params.subject_id = subjectId;
+    const res = await sessionAPI.history(params);
+    if (id !== requestRef.current) return;
+    const rows = Array.isArray(res?.data?.data) ? res.data.data : [];
+    setList((current) => (nextPage === 1 ? rows : [...current, ...rows]));
+    setPage(nextPage);
+    setPages(res?.data?.pagination?.pages || 1);
+    setListTotal(res?.data?.pagination?.total ?? rows.length);
+  }, [filter, subjectId]);
 
   const load = async () => {
     try {
-      const history = await fetchHistory();
+      const [history] = await Promise.all([fetchHistory(), loadPage(1)]);
       setSessions(history.sessions);
       setTotal(history.total);
     } catch (_) {
       setSessions([]);
       setTotal(0);
+      setList([]);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   };
 
-  useFocusEffect(useCallback(() => { load(); }, []));
+  useFocusEffect(useCallback(() => { load(); }, [loadPage]));
+
+  const showMore = async () => {
+    setLoadingMore(true);
+    try { await loadPage(page + 1); } catch (_) {} finally { setLoadingMore(false); }
+  };
+
+  // Subjects the student has sessions in, so every chip has something behind it
+  const subjects = [];
+  sessions.forEach((s) => {
+    const id = s.subject?._id || s.subject;
+    if (id && !subjects.some((x) => x.id === String(id))) subjects.push({ id: String(id), name: nameOf(s.subject) || 'Subject' });
+  });
 
   const average = averageScore(sessions);
-  const visibleSessions = sessions.filter((s) => (filter === 'all' ? true : filter === 'cbt' ? s.mode === 'cbt' : s.mode !== 'cbt'));
+  const visibleSessions = list;
 
   return (
     <ScrollView
@@ -80,12 +118,27 @@ export default function ReviewScreen({ navigation }) {
         {FILTERS.map((option) => {
           const active = filter === option.key;
           return (
-            <TouchableOpacity key={option.key} activeOpacity={0.8} style={[styles.filterChip, active && styles.filterChipActive]} onPress={() => setFilter(option.key)}>
+            <TouchableOpacity key={option.key} testID={`history-mode-${option.key}`} activeOpacity={0.8} style={[styles.filterChip, active && styles.filterChipActive]} onPress={() => setFilter(option.key)}>
               <Text style={[styles.filterText, active && styles.filterTextActive]}>{option.label}</Text>
             </TouchableOpacity>
           );
         })}
       </View>
+
+      {subjects.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          {[{ id: '', name: 'All subjects' }, ...subjects].map((option) => {
+            const active = subjectId === option.id;
+            return (
+              <TouchableOpacity key={option.id || 'all'} testID={`history-subject-${option.id || 'all'}`} activeOpacity={0.8} style={[styles.filterChip, active && styles.filterChipActive]} onPress={() => setSubjectId(option.id)}>
+                <Text style={[styles.filterText, active && styles.filterTextActive]}>{option.name}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+
+      {!loading && listTotal > 0 ? <Text style={styles.listCount}>Showing {visibleSessions.length} of {listTotal}</Text> : null}
 
       {loading ? (
         <ActivityIndicator color={colors.brand} style={styles.loader} />
@@ -121,6 +174,11 @@ export default function ReviewScreen({ navigation }) {
           );
         })
       )}
+      {!loading && page < pages ? (
+        <TouchableOpacity testID="history-more" style={styles.moreButton} onPress={showMore} disabled={loadingMore}>
+          {loadingMore ? <ActivityIndicator color={colors.brand} /> : <Text style={styles.moreText}>Show more</Text>}
+        </TouchableOpacity>
+      ) : null}
       <View style={{ height: 24 }} />
     </ScrollView>
   );
@@ -143,6 +201,9 @@ const makeStyles = (colors) => StyleSheet.create({
   filterText: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   filterTextActive: { color: colors.white },
   loader: { marginTop: 40 },
+  listCount: { color: colors.muted, fontSize: 12, marginBottom: 10 },
+  moreButton: { alignItems: 'center', paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.line, marginTop: 4 },
+  moreText: { color: colors.brand, fontSize: 14, fontWeight: '700' },
   emptyCard: { backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 28, alignItems: 'center', borderWidth: 1, borderColor: colors.line },
   emptyTitle: { color: colors.primaryDark, fontSize: 17, fontWeight: '700', marginTop: 10, marginBottom: 6 },
   emptyText: { color: colors.muted, textAlign: 'center', lineHeight: 20 },

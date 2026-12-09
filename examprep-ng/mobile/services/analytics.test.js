@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { allNumbers, headlineStats } from './analytics.js';
+import { allNumbers, headlineStats, needsAttention, questionBars, statGroups } from './analytics.js';
 
 // Same shape GET /admin/analytics returns
 const sample = {
@@ -27,4 +27,34 @@ test('every number is listed with a readable label', () => {
   assert.ok(rows.some(([label, value]) => label === 'users by role student' && value === 284));
   assert.ok(rows.some(([label, value]) => label === 'content open reports' && value === 35));
   assert.ok(!rows.some(([label]) => label.includes('from')));
+});
+
+test('stat groups follow the web dashboard', () => {
+  const groups = statGroups(sample);
+  assert.deepEqual(groups.map((g) => g.title), ['Users', 'Activity', 'Classes']);
+  assert.equal(groups[0].items.find((i) => i.label === 'Admins').value, 26);
+  assert.equal(groups[1].items.find((i) => i.label === 'Practices per active student').value, 1.05);
+  assert.equal(groups[2].items.find((i) => i.label === 'New assignments').value, 68);
+  assert.deepEqual(statGroups(null), []);
+  const empty = statGroups({ north_star: { practice_sessions_per_active_student: null } });
+  assert.equal(empty[1].items.find((i) => i.label === 'Practices per active student').value, '—');
+});
+
+test('question bars cover every status as a share of the bank', () => {
+  const bars = questionBars(sample);
+  assert.deepEqual(bars.map((b) => b.status), ['published', 'reviewed', 'draft', 'flagged']);
+  assert.equal(bars[0].count, 1176);
+  assert.equal(bars[0].percent, 96);
+  assert.equal(bars[1].percent, 0);
+  assert.equal(questionBars(null).every((b) => b.count === 0 && b.percent === 0), true);
+});
+
+test('needs attention links only the queues with work', () => {
+  const items = needsAttention(sample);
+  assert.deepEqual(items.map((i) => i.route), ['TeachersAdmin', 'ReportsAdmin', 'ExamManagement']);
+  assert.equal(items[2].params.status, 'flagged');
+  assert.equal(items[0].text, '16 teachers waiting for approval');
+  const quiet = { users: { pending_teachers: 1 }, content: { open_reports: 0, questions_by_status: { flagged: 0 } } };
+  assert.deepEqual(needsAttention(quiet).map((i) => i.text), ['1 teacher waiting for approval']);
+  assert.deepEqual(needsAttention(null), []);
 });

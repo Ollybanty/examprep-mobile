@@ -1,5 +1,5 @@
 import { Platform, Share } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
+import { tokenStore } from './tokenStore';
 import { File, Paths } from 'expo-file-system';
 import { API_URL, teacherAPI } from './api';
 
@@ -21,7 +21,7 @@ export const shareJoinCode = (cls) =>
 
 // The export needs the login token, so a plain link would not work
 export async function downloadResultsCsv(cls) {
-  const token = await SecureStore.getItemAsync('token');
+  const token = await tokenStore.get();
   const url = `${API_URL}/api/v1${teacherAPI.exportPath(cls._id)}`;
   const name = `${(cls.name || 'class').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'class'}-results.csv`;
 

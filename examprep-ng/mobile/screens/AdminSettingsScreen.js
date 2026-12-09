@@ -1,14 +1,14 @@
-import React, { useContext, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Alert, TextInput } from 'react-native';
+import React, { useContext } from 'react';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import { AuthContext } from '../App';
-import { adminAPI, API_URL } from '../services/api';
-import FigmaButton from '../components/FigmaButton';
+import { API_URL } from '../services/api';
+import AdminInviteCard from '../components/AdminInviteCard';
 
 const LINKS = [
   { title: 'Manage Students', detail: 'Plans (Free/Pro) and account activation', route: 'ManageStudents', icon: 'people-outline' },
-  { title: 'Teachers', detail: 'Approvals, plans and admin invites', route: 'TeachersAdmin', icon: 'school-outline' },
+  { title: 'Teachers', detail: 'Approvals and admin invites', route: 'TeachersAdmin', icon: 'school-outline' },
   { title: 'Reports', detail: 'Close student error reports', route: 'ReportsAdmin', icon: 'flag-outline' },
   { title: 'Exam Management', detail: 'Questions: draft, review, publish', route: 'ExamManagement', icon: 'library-outline' },
   { title: 'Payment Management', detail: 'Free vs Pro accounts (admin-managed)', route: 'PaymentManagement', icon: 'card-outline' },
@@ -18,21 +18,6 @@ const LINKS = [
 export default function AdminSettingsScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
   const { user } = useContext(AuthContext);
-  const [email, setEmail] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const invite = async () => {
-    const value = email.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) return Alert.alert('Admin invite', 'Enter a valid email address.');
-    setBusy(true);
-    try {
-      await adminAPI.inviteAdmin(value);
-      Alert.alert('Invite sent', 'The sign-up link lasts 48 hours.');
-      setEmail('');
-    } catch (e) {
-      Alert.alert('Could not invite', e?.response?.data?.error?.message || 'Please try again.');
-    } finally { setBusy(false); }
-  };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
@@ -48,12 +33,7 @@ export default function AdminSettingsScreen({ navigation }) {
         <Text style={styles.hint}>There is no server-wide settings endpoint yet, so platform settings live in the sections below. Payments are admin-managed (Free/Pro) until real payments are connected.</Text>
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Invite an admin</Text>
-        <Text style={styles.cardMeta}>Sends a sign-up link that lasts 48 hours.</Text>
-        <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="Email address" placeholderTextColor={colors.muted} keyboardType="email-address" autoCapitalize="none" />
-        <FigmaButton title={busy ? 'Sending…' : 'Send invite'} onPress={invite} loading={busy} />
-      </View>
+      <AdminInviteCard />
 
       <Text style={styles.section}>Sections</Text>
       {LINKS.map((item) => (

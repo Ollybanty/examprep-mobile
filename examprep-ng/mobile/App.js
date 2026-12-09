@@ -6,7 +6,7 @@ import React, {
   useRef,
   createContext,
 } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform, AppState, Modal, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Platform, AppState, Modal, ActivityIndicator, Alert } from 'react-native';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -52,8 +52,9 @@ import AdminSettingsScreen from './screens/AdminSettingsScreen';
 import SimpleInfoScreen from './screens/SimpleInfoScreen';
 import CreateClassScreen from './screens/CreateClassScreen';
 import TeacherLoginScreen from './screens/TeacherLoginScreen';
+import QuestionBankScreen from './screens/QuestionBankScreen';
 
-import { authAPI, API_URL, pingHealth } from './services/api';
+import { authAPI, API_URL, pingHealth, setOnUnauthorized } from './services/api';
 import { needsStudentOnboarding } from './services/authGate';
 import { confirmAction } from './services/ui';
 import './services/webAlert';
@@ -283,6 +284,18 @@ function AppShell() {
 
   const logoutRef = useRef(() => {});
   useEffect(() => { logoutRef.current = logout; });
+
+  // Any call that comes back 401 means the login expired or was revoked, so log out once and say why
+  const endingRef = useRef(false);
+  useEffect(() => {
+    setOnUnauthorized(async () => {
+      if (endingRef.current || !(await tokenStore.get())) return;
+      endingRef.current = true;
+      try { await logoutRef.current(); } finally { endingRef.current = false; }
+      Alert.alert('Session ended', 'Please log in again.');
+    });
+    return () => setOnUnauthorized(null);
+  }, []);
   useEffect(() => {
     if (!token) return undefined;
     lastActivityRef.current = Date.now();
@@ -582,6 +595,7 @@ function AppShell() {
                 <Stack.Screen name="ClassJoin" component={ClassJoinScreen} />
                 <Stack.Screen name="Class" component={ClassScreen} />
                 <Stack.Screen name="Bookmarks" component={BookmarksScreen} />
+                <Stack.Screen name="QuestionBank" component={QuestionBankScreen} />
                 <Stack.Screen name="Progress" component={ProgressScreen} />
                 <Stack.Screen name="Analytics" component={AnalyticsScreen} />
                 <Stack.Screen name="Premium" component={PremiumScreen} />

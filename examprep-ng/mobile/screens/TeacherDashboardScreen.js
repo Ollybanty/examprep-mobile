@@ -14,6 +14,7 @@ export default function TeacherDashboardScreen({ navigation }) {
   const approved = isApprovedTeacher(user);
   const [classes, setClasses] = useState([]);
   const [assignments, setAssignments] = useState([]);
+  const [assignmentTotal, setAssignmentTotal] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const reload = useCallback(async () => {
@@ -24,9 +25,12 @@ export default function TeacherDashboardScreen({ navigation }) {
       const list = unwrapList(await teacherAPI.listClasses(), 'classes');
       setClasses(list);
       const results = await Promise.all(list.map((c) => teacherAPI.results(c._id, { limit: 100 }).catch(() => null)));
-      setAssignments(results.flatMap((r, i) => (r?.data?.data?.assignments || []).map((a) => ({ ...a, className: list[i]?.name }))));
+      const all = results.flatMap((r, i) => (r?.data?.data?.assignments || []).map((a) => ({ ...a, classId: list[i]?._id, className: list[i]?.name })));
+      setAssignments(all);
+      // The results list stops at 100 a class, so count from the pagination total
+      setAssignmentTotal(results.reduce((sum, r) => sum + (Number(r?.data?.pagination?.total) || (r?.data?.data?.assignments || []).length), 0));
     }
-    catch (_) { setClasses([]); setAssignments([]); }
+    catch (_) { setClasses([]); setAssignments([]); setAssignmentTotal(0); }
     finally { setLoading(false); }
   }, []);
 
@@ -69,20 +73,21 @@ export default function TeacherDashboardScreen({ navigation }) {
       </View>
 
       <View style={styles.stats}>
-        <Stat label="Avg assignment score" value={averageScore} icon="bar-chart-outline" colors={colors} styles={styles} />
-        <Stat label="Upcoming" value={upcomingAssignments.length} icon="time-outline" colors={colors} styles={styles} />
+        <Stat label="Assignments" value={assignmentTotal} icon="document-text-outline" colors={colors} styles={styles} />
+        <Stat label="Avg score" value={averageScore} icon="bar-chart-outline" colors={colors} styles={styles} />
       </View>
 
       {upcomingAssignments.length ? (
         <>
           <Text style={styles.section}>Upcoming deadlines</Text>
           {upcomingAssignments.map((a) => (
-            <View key={a._id} style={styles.card}>
+            <TouchableOpacity key={a._id} testID={`dashboard-upcoming-${a._id}`} style={styles.card} onPress={() => a.classId && navigation.navigate('TeacherClass', { classId: a.classId })}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle}>{a.title || 'Assignment'}</Text>
                 <Text style={styles.cardMeta}>{a.className || ''}{a.className ? ' · ' : ''}{modeLabel(a.mode)} · Due {formatDateTime(a.deadline)}</Text>
               </View>
-            </View>
+              <Text style={styles.doneText}>{a.completed_count ?? 0} of {a.student_count ?? 0} done</Text>
+            </TouchableOpacity>
           ))}
         </>
       ) : null}
@@ -144,4 +149,5 @@ const makeStyles = (colors) => StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderRadius: 16, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
   cardTitle: { color: colors.primaryDark, fontSize: 15, fontWeight: '700' },
   cardMeta: { color: colors.muted, fontSize: 12, marginTop: 4 },
+  doneText: { color: colors.primaryDark, fontSize: 13, fontWeight: '700', marginLeft: 10 },
 });

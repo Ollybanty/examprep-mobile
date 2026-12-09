@@ -1,65 +1,95 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useCallback, useRef, useState } from 'react';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useScreenTheme } from '../theme';
-import { adminAPI, unwrap } from '../services/api';
-import { allNumbers, headlineStats } from '../services/analytics';
+import { adminAPI, unwrap, errorText } from '../services/api';
+import { PERIOD_CHOICES, questionBars, statGroups } from '../services/analytics';
+import AdminPills from '../components/AdminPills';
+import AdminAttention from '../components/AdminAttention';
 
-export default function AdminAnalyticsScreen() {
+const formatDate = (value) => (value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
+export default function AdminAnalyticsScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
+  const [days, setDays] = useState(7);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const requestId = useRef(0);
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try { const res = await adminAPI.analytics(); if (active) setData(unwrap(res)); }
-      catch (_) { if (active) setData(null); }
-      finally { if (active) setLoading(false); }
-    })();
-    return () => { active = false; };
-  }, []);
+  const load = useCallback(async () => {
+    const id = ++requestId.current;
+    setLoading(true); setError('');
+    try {
+      const res = await adminAPI.analytics({ days });
+      if (id === requestId.current) setData(unwrap(res));
+    } catch (e) {
+      if (id === requestId.current) setError(errorText(e, 'Analytics could not load right now.'));
+    } finally {
+      if (id === requestId.current) setLoading(false);
+    }
+  }, [days]);
 
-  const h = headlineStats(data);
-  const numbers = allNumbers(data);
-  const stats = [
-    { label: 'Students', value: h.students ?? '—', icon: 'people-outline' },
-    { label: 'Teachers', value: h.teachers ?? '—', icon: 'school-outline' },
-    { label: 'Questions', value: h.questions ?? '—', icon: 'help-circle-outline' },
-    { label: h.days ? `Sessions (last ${h.days} days)` : 'Sessions', value: h.sessions ?? '—', icon: 'time-outline' },
-  ];
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const barColours = { published: colors.success, reviewed: colors.brand, draft: colors.subtle, flagged: colors.danger };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
       <Text style={styles.eyebrow}>ADMIN</Text>
       <Text style={styles.title}>Analytics</Text>
-      <Text style={styles.subtext}>Platform overview and performance.</Text>
-      {loading ? <ActivityIndicator color={colors.brand} style={{ marginTop: 30 }} /> : (
-        <View style={styles.grid}>
-          {stats.map((s) => (
-            <View key={s.label} style={styles.card}>
-              <View style={styles.iconWrap}><Ionicons name={s.icon} size={20} color={colors.brand} /></View>
-              <Text style={styles.value}>{s.value}</Text>
-              <Text style={styles.label}>{s.label}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-      {!loading && data ? (
-        <View style={styles.allCard}>
-          <Text style={styles.allTitle}>All numbers from the server</Text>
-          {numbers.map(([k, v]) => (
-            <View key={k} style={styles.allRow}>
-              <Text style={styles.allLabel}>{k}</Text>
-              <Text style={styles.allValue}>{v}</Text>
-            </View>
-          ))}
-          {numbers.length === 0 ? (
-            <Text style={styles.allMeta}>No numeric counters in this response yet.</Text>
-          ) : null}
+      <Text style={styles.subtext}>How the platform is being used.</Text>
+
+      <AdminPills
+        testIDPrefix="analytics-days"
+        options={PERIOD_CHOICES.map((d) => ({ value: String(d), label: `${d} days` }))}
+        value={String(days)}
+        onChange={(v) => setDays(Number(v))}
+      />
+      {data?.period ? <Text testID="analytics-period" style={styles.period}>From {formatDate(data.period.from)} to {formatDate(data.period.to)}</Text> : null}
+
+      {loading && !data ? <ActivityIndicator color={colors.brand} style={{ marginTop: 30 }} /> : null}
+      {error ? (
+        <View style={styles.empty}>
+          <Text style={styles.emptyText}>{error}</Text>
+          <TouchableOpacity testID="analytics-retry" onPress={load}><Text style={styles.link}>Try again</Text></TouchableOpacity>
         </View>
       ) : null}
-      {!loading && !data ? <View style={styles.empty}><Text style={styles.emptyText}>Analytics data is unavailable for this account/API right now.</Text></View> : null}
+
+      {data ? (
+        <View style={loading ? styles.fading : null}>
+          <AdminAttention data={data} navigation={navigation} />
+
+          {statGroups(data).map((group) => (
+            <View key={group.title} style={styles.group}>
+              <Text style={styles.groupTitle}>{group.title}</Text>
+              <View style={styles.grid}>
+                {group.items.map((s) => (
+                  <View key={s.label} style={styles.card}>
+                    <Text style={styles.value}>{s.value}</Text>
+                    <Text style={styles.label}>{s.label}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ))}
+
+          <View style={styles.group}>
+            <Text style={styles.groupTitle}>Question bank</Text>
+            {questionBars(data).map((b) => (
+              <View key={b.status} style={styles.barRow}>
+                <View style={styles.barHead}>
+                  <Text style={styles.barLabel}>{b.status.charAt(0).toUpperCase() + b.status.slice(1)}</Text>
+                  <Text style={styles.barLabel}>{b.count}</Text>
+                </View>
+                <View style={styles.barTrack}>
+                  <View style={[styles.barFill, { width: `${b.percent}%`, backgroundColor: barColours[b.status] }]} />
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
@@ -69,17 +99,20 @@ const makeStyles = (colors) => StyleSheet.create({
   eyebrow: { color: colors.brand, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, marginBottom: 6, marginTop: 8 },
   title: { fontSize: 30, fontWeight: '700', color: colors.primaryDark, marginBottom: 4 },
   subtext: { color: colors.muted, fontSize: 13, lineHeight: 20, marginBottom: 16 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  card: { width: '48%', backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: colors.line },
-  iconWrap: { width: 38, height: 38, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  value: { fontSize: 26, fontWeight: '700', color: colors.primaryDark },
+  period: { color: colors.muted, fontSize: 12, marginBottom: 14 },
+  fading: { opacity: 0.6 },
+  group: { marginBottom: 18 },
+  groupTitle: { color: colors.primaryDark, fontSize: 16, fontWeight: '700', marginBottom: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  card: { width: '48%', backgroundColor: colors.surfaceAlt, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: colors.line },
+  value: { fontSize: 22, fontWeight: '700', color: colors.primaryDark },
   label: { color: colors.muted, fontSize: 12, marginTop: 4 },
-  empty: { marginTop: 16, backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: colors.line },
+  barRow: { marginBottom: 12 },
+  barHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  barLabel: { color: colors.textBody, fontSize: 13, fontWeight: '600' },
+  barTrack: { height: 10, borderRadius: 5, backgroundColor: colors.surfaceSoft, overflow: 'hidden' },
+  barFill: { height: 10, borderRadius: 5 },
+  empty: { marginTop: 8, marginBottom: 16, backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: colors.line },
   emptyText: { color: colors.muted, lineHeight: 20 },
-  allCard: { backgroundColor: colors.white, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: colors.line, marginTop: 14 },
-  allTitle: { color: colors.primaryDark, fontSize: 16, fontWeight: '700', marginBottom: 8 },
-  allRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.line },
-  allLabel: { color: colors.muted, fontSize: 13, fontWeight: '600', textTransform: 'capitalize' },
-  allValue: { color: colors.primaryDark, fontSize: 13, fontWeight: '700' },
-  allMeta: { color: colors.muted, fontSize: 12 },
+  link: { color: colors.brand, fontSize: 13, fontWeight: '700', marginTop: 8 },
 });

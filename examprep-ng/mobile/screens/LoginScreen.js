@@ -1,11 +1,12 @@
 import React, { useState, useContext, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { useScreenTheme } from '../theme';
 import { AuthContext } from '../App';
 import BrandMark from '../components/BrandMark';
 import FigmaButton from '../components/FigmaButton';
 import FigmaInput from '../components/FigmaInput';
-import { authAPI } from '../services/api';
+import { authAPI, errorCode, errorText } from '../services/api';
+import { networkMessage } from '../services/authRules';
 
 export default function LoginScreen({ navigation, route }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -39,12 +40,13 @@ export default function LoginScreen({ navigation, route }) {
       await login(data.token, data.user);
     } catch (err) {
       const status = err?.response?.status;
-      if (status >= 500 || err?.code === 'ECONNABORTED') {
-        setNotice('The service is waking up. Please try again in a moment.');
-      } else if (status === 400 || status === 401) {
-        setNotice(err?.response?.data?.error?.message || 'Invalid email or password.');
+      if (errorCode(err) === 'ACCOUNT_NOT_VERIFIED') {
+        // Send them to the code step with a fresh code instead of a dead end
+        navigation.navigate('Register', { email: email.trim().toLowerCase(), step: 'otp', resend: true });
+      } else if (!err?.response || status >= 500) {
+        setNotice(networkMessage(err) || 'The service is waking up. Please try again in a moment.');
       } else {
-        setNotice(err?.response?.data?.error?.message || 'Invalid email or password.');
+        setNotice(errorText(err, 'Invalid email or password.'));
       }
     } finally {
       setLoading(false);
@@ -73,6 +75,7 @@ export default function LoginScreen({ navigation, route }) {
           placeholder="Enter your email address"
           keyboardType="email-address"
           autoCapitalize="none"
+          testID="login-email"
         />
         <FigmaInput
           label="Password"
@@ -80,6 +83,7 @@ export default function LoginScreen({ navigation, route }) {
           onChangeText={setPassword}
           placeholder="Enter your password"
           secureTextEntry
+          testID="login-password"
         />
 
         <TouchableOpacity
@@ -89,8 +93,8 @@ export default function LoginScreen({ navigation, route }) {
           <Text style={styles.forgotText}>Forgot your password? <Text style={styles.forgotAccent}>click here</Text></Text>
         </TouchableOpacity>
 
-        <FigmaButton title="Log In" onPress={handleLogin} loading={loading} style={styles.cta} />
-        {slowHint ? <Text style={styles.hint}>Still waking the server — the first load can take up to a minute. Keep this screen open.</Text> : null}
+        <FigmaButton title="Log In" onPress={handleLogin} loading={loading} style={styles.cta} testID="login-submit" />
+        {slowHint ? <Text style={styles.hint}>Still waking the server. The first load can take up to a minute. Keep this screen open.</Text> : null}
 
         <TouchableOpacity onPress={() => navigation.navigate('Register')} style={styles.link}>
           <Text style={styles.linkText}>Don't have an account? <Text style={styles.linkAccent}>Sign Up</Text></Text>
