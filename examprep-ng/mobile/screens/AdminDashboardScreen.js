@@ -3,6 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import { adminAPI, unwrap } from '../services/api';
+import { headlineStats } from '../services/analytics';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
 
@@ -26,11 +27,12 @@ export default function AdminDashboardScreen({ navigation }) {
     adminAPI.analytics().then((res) => { if (active) setData(unwrap(res)); }).catch(() => {});
     return () => { active = false; };
   }, []));
+  const h = headlineStats(data);
   const stats = [
-    { label: 'Students', value: data?.total_students ?? data?.students },
-    { label: 'Teachers', value: data?.total_teachers ?? data?.teachers },
-    { label: 'Questions', value: data?.total_questions ?? data?.questions },
-    { label: 'Open reports', value: data?.open_reports ?? data?.reports_open ?? data?.reports },
+    { label: 'Students', value: h.students },
+    { label: 'Teachers', value: h.teachers },
+    { label: 'Questions', value: h.questions },
+    { label: 'Open reports', value: h.openReports },
   ].filter((s) => s.value != null);
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>

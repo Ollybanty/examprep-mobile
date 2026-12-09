@@ -54,8 +54,10 @@ export default function CreateAssignmentScreen({ route, navigation }) {
     if (!title.trim()) return Alert.alert('Title required', 'Enter an assignment title.');
     const count = Number(questionCount);
     if (!Number.isInteger(count) || count < 1 || count > 100) return Alert.alert('Question count', 'Enter a number between 1 and 100.');
-    const due = deadline ? new Date(deadline) : null;
-    if (!due || Number.isNaN(due.getTime()) || due.getTime() <= Date.now()) {
+    // A date on its own means the end of that day on the phone, not midnight UTC
+    const parts = deadline.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const due = parts ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]), 23, 59) : null;
+    if (!due || due.getDate() !== Number(parts[3]) || due.getTime() <= Date.now()) {
       return Alert.alert('Deadline', 'Enter a future deadline date (YYYY-MM-DD).');
     }
     setLoading(true);

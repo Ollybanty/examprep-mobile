@@ -56,6 +56,7 @@ import TeacherLoginScreen from './screens/TeacherLoginScreen';
 import { authAPI, API_URL } from './services/api';
 import { needsStudentOnboarding } from './services/authGate';
 import { confirmAction } from './services/ui';
+import './services/webAlert';
 
 export const AuthContext = createContext();
 

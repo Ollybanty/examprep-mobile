@@ -3,6 +3,7 @@ import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-nat
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import { adminAPI, unwrap } from '../services/api';
+import { allNumbers, headlineStats } from '../services/analytics';
 
 export default function AdminAnalyticsScreen() {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -19,11 +20,13 @@ export default function AdminAnalyticsScreen() {
     return () => { active = false; };
   }, []);
 
+  const h = headlineStats(data);
+  const numbers = allNumbers(data);
   const stats = [
-    { label: 'Students', value: data?.total_students ?? data?.students ?? '—', icon: 'people-outline' },
-    { label: 'Teachers', value: data?.total_teachers ?? data?.teachers ?? '—', icon: 'school-outline' },
-    { label: 'Questions', value: data?.total_questions ?? data?.questions ?? '—', icon: 'help-circle-outline' },
-    { label: 'Sessions', value: data?.total_sessions ?? data?.sessions ?? '—', icon: 'time-outline' },
+    { label: 'Students', value: h.students ?? '—', icon: 'people-outline' },
+    { label: 'Teachers', value: h.teachers ?? '—', icon: 'school-outline' },
+    { label: 'Questions', value: h.questions ?? '—', icon: 'help-circle-outline' },
+    { label: h.days ? `Sessions (last ${h.days} days)` : 'Sessions', value: h.sessions ?? '—', icon: 'time-outline' },
   ];
 
   return (
@@ -45,13 +48,13 @@ export default function AdminAnalyticsScreen() {
       {!loading && data ? (
         <View style={styles.allCard}>
           <Text style={styles.allTitle}>All numbers from the server</Text>
-          {Object.entries(data).filter(([, v]) => typeof v === 'number').map(([k, v]) => (
+          {numbers.map(([k, v]) => (
             <View key={k} style={styles.allRow}>
-              <Text style={styles.allLabel}>{k.replace(/_/g, ' ')}</Text>
+              <Text style={styles.allLabel}>{k}</Text>
               <Text style={styles.allValue}>{v}</Text>
             </View>
           ))}
-          {Object.entries(data).filter(([, v]) => typeof v === 'number').length === 0 ? (
+          {numbers.length === 0 ? (
             <Text style={styles.allMeta}>No numeric counters in this response yet.</Text>
           ) : null}
         </View>

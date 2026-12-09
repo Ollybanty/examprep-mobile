@@ -23,7 +23,14 @@ export default function StudentPerformanceScreen({ route }) {
     let active = true;
     setLoading(true);
     (async () => {
-      try { const list = unwrapList(await teacherAPI.results(classId), 'results'); if (active) setResults(list); }
+      try {
+        // The server groups results by assignment, so list each finished student under its assignment
+        const res = await teacherAPI.results(classId, { limit: 100 });
+        const list = (res?.data?.data?.assignments || []).flatMap((a) => (a.students || [])
+          .filter((s) => s.status === 'completed')
+          .map((s) => ({ _id: `${a._id}-${s._id}`, full_name: s.full_name, title: a.title, percentage: s.percentage })));
+        if (active) setResults(list);
+      }
       catch (_) { if (active) setResults([]); }
       finally { if (active) setLoading(false); }
     })();
