@@ -137,15 +137,18 @@ export default function AdminListScreen({ route, navigation }) {
         <View style={styles.empty}><Ionicons name="folder-open-outline" size={34} color={colors.primaryMid} /><Text style={styles.emptyTitle}>Nothing here yet</Text><Text style={styles.emptyText}>Records will appear here when available.</Text></View>
       ) : items.map((item, i) => {
         const busy = busyId === item._id;
-        const name = item.full_name || item.name || item.question?.stem_text || item.title || item.email || 'Record';
-        const Card = type === 'questions' ? TouchableOpacity : View;
+        const name = item.full_name || item.name || item.question?.stem_text || item.stem_text || item.title || item.email || 'Record';
+        // Only the top of a question card opens the editor, so the status buttons below get their own taps
+        const Head = type === 'questions' ? TouchableOpacity : View;
         return (
-          <Card key={item._id || i} style={styles.card} {...(type === 'questions' ? { activeOpacity: 0.85, onPress: () => navigation?.navigate('AdminQuestion', { question: item }) } : {})}>
-            <Text style={styles.cardTitle} numberOfLines={2}>{name}</Text>
-            <Text style={styles.cardMeta}>
-              {[item.email, item.subject?.name || item.question?.subject?.name, statusOf(item) || item.status, type !== 'questions' && type !== 'reports' && type !== 'activity' ? `${planOf(item).toUpperCase()} · ${isActive(item) ? 'Active' : 'Off'}` : '']
-                .filter(Boolean).join('  ·  ')}
-            </Text>
+          <View key={item._id || i} style={styles.card}>
+            <Head {...(type === 'questions' ? { activeOpacity: 0.85, onPress: () => navigation?.navigate('AdminQuestion', { question: item }) } : {})}>
+              <Text style={styles.cardTitle} numberOfLines={2}>{name}</Text>
+              <Text style={styles.cardMeta}>
+                {[item.email, item.subject?.name || item.question?.subject?.name, statusOf(item) || item.status, type !== 'questions' && type !== 'reports' && type !== 'activity' ? `${planOf(item).toUpperCase()} · ${isActive(item) ? 'Active' : 'Off'}` : '']
+                  .filter(Boolean).join('  ·  ')}
+              </Text>
+            </Head>
             {type === 'reports' || type === 'activity' ? (
               <Text style={styles.cardMeta} numberOfLines={3}>{item.reason || item.question?.stem_text || ''}</Text>
             ) : null}
@@ -168,8 +171,8 @@ export default function AdminListScreen({ route, navigation }) {
                 <Btn label={busy ? '…' : isActive(item) ? 'Deactivate' : 'Activate'} disabled={busy} danger={isActive(item)} onPress={() => toggleActive(item)} />
               </> : null}
             </View>
-            {type === 'questions' ? <Text style={styles.editHint}>Tap card to edit</Text> : null}
-          </Card>
+            {type === 'questions' ? <Text style={styles.editHint}>Tap the question to edit</Text> : null}
+          </View>
         );
       })}
     </ScrollView>
