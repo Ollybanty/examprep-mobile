@@ -10,7 +10,7 @@ export default function WelcomeScreen({ navigation }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.white }} contentContainerStyle={styles.container}>
       <View style={styles.top}>
-        <BrandMark width={250} height={62} style={{ marginBottom: 34 }} />
+        <BrandMark width={250} height={62} style={{ marginBottom: 42 }} />
         <Text style={styles.title}>Learn smarter.{'\n'}Prepare better.</Text>
         <Text style={styles.subtitle}>
           Get ready for WAEC and JAMB with{'\n'}practice questions, mock examinations{'\n'}and personalized learning progress.
@@ -30,14 +30,14 @@ export default function WelcomeScreen({ navigation }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: colors.white, paddingHorizontal: 24, paddingTop: 64, paddingBottom: 36, justifyContent: 'space-between' },
+  container: { flexGrow: 1, backgroundColor: colors.white, paddingHorizontal: 24, paddingTop: 76, paddingBottom: 40, justifyContent: 'space-between' },
   top: { alignItems: 'center', paddingTop: 8 },
-  title: { fontSize: 36, lineHeight: 46, fontWeight: '700', color: colors.primaryDark, textAlign: 'center', marginBottom: 18 },
-  subtitle: { fontSize: 14, lineHeight: 24, color: colors.textBody, textAlign: 'center', paddingHorizontal: 8 },
-  actions: { width: '100%', marginTop: 28 },
-  loginLink: { marginTop: 18, alignItems: 'center', paddingVertical: 6 },
+  title: { fontSize: 38, lineHeight: 48, fontWeight: '700', color: colors.primaryDark, textAlign: 'center', marginBottom: 20 },
+  subtitle: { fontSize: 15, lineHeight: 25, color: colors.textBody, textAlign: 'center', paddingHorizontal: 8 },
+  actions: { width: '100%', marginTop: 36 },
+  loginLink: { marginTop: 22, alignItems: 'center', paddingVertical: 8 },
   loginText: { color: colors.textBody, fontSize: 14, fontWeight: '500' },
   loginAccent: { color: colors.brand, fontWeight: '700' },
   pace: { marginBottom: 20, textAlign: 'center', color: colors.textBody, fontSize: 14, lineHeight: 22, fontWeight: '500' },
-  footer: { marginTop: 28, textAlign: 'center', color: colors.muted, fontSize: 13, fontWeight: '500' },
+  footer: { marginTop: 36, textAlign: 'center', color: colors.muted, fontSize: 13, fontWeight: '500' },
 });

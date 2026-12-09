@@ -70,7 +70,7 @@ export default function DashboardScreen({ navigation }) {
 
       <View style={styles.heroCard}>
         <View style={styles.heroTop}>
-          <View style={styles.heroBadge}><Text style={styles.heroBadgeText}>READY TO PRACTICE</Text></View>
+          <View style={styles.heroBadge}><Text style={styles.heroBadgeText}>Ready to practice</Text></View>
           <BrandMark width={110} height={28} />
         </View>
         <Text style={styles.heroTitle}>Practice smarter for your exam</Text>
@@ -213,7 +213,7 @@ const makeStyles = (colors) =>
     },
     heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
     heroBadge: { backgroundColor: 'rgba(255,255,255,0.14)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
-    heroBadgeText: { color: colors.primaryPale, fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+    heroBadgeText: { color: colors.primaryPale, fontSize: 11, fontWeight: '600' },
     heroTitle: { color: colors.white, fontSize: 24, fontWeight: '700', lineHeight: 32, marginBottom: 8 },
     heroSub: { color: '#D7E3FF', fontSize: 13, lineHeight: 20, marginBottom: 18 },
     heroBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', backgroundColor: colors.brand, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 12, gap: 8 },
