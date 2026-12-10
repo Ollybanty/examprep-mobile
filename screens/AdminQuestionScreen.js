@@ -419,7 +419,7 @@ export default function AdminQuestionScreen({ route, navigation }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white, padding: 16 },
+  container: { flex: 1, backgroundColor: colors.surface, padding: 16 },
   center: { alignItems: 'center', justifyContent: 'center' },
   eyebrow: { color: colors.brand, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, marginBottom: 6, marginTop: 8 },
   title: { fontSize: 30, fontWeight: '700', color: colors.primaryDark, marginBottom: 4 },
@@ -430,7 +430,7 @@ const makeStyles = (colors) => StyleSheet.create({
   counter: { color: colors.muted, fontSize: 11, textAlign: 'right', marginBottom: 10 },
   counterOver: { color: colors.danger, fontWeight: '700' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
-  chip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
+  chip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   chipActive: { backgroundColor: colors.primarySoft, borderColor: colors.brand },
   chipOff: { opacity: 0.4 },
   chipText: { color: colors.textBody, fontSize: 13, fontWeight: '500' },
@@ -458,9 +458,9 @@ const makeStyles = (colors) => StyleSheet.create({
   csvBtns: { flexDirection: 'row', gap: 10, marginTop: 12, marginBottom: 12 },
   csvResult: { marginTop: 14, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 },
   countRow: { flexDirection: 'row', gap: 10 },
-  countBox: { flex: 1, backgroundColor: colors.white, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: colors.line },
+  countBox: { flex: 1, backgroundColor: colors.surface, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: colors.line },
   countValue: { fontSize: 22, fontWeight: '700', color: colors.primaryDark },
-  errRow: { flexDirection: 'row', gap: 10, backgroundColor: colors.white, borderRadius: 10, padding: 10, marginTop: 8, borderWidth: 1, borderColor: colors.line },
+  errRow: { flexDirection: 'row', gap: 10, backgroundColor: colors.surface, borderRadius: 10, padding: 10, marginTop: 8, borderWidth: 1, borderColor: colors.line },
   errRowNum: { color: colors.primaryDark, fontWeight: '700', fontSize: 12, width: 56 },
   errRowText: { color: colors.textBody, fontSize: 12, flex: 1, lineHeight: 17 },
   link: { color: colors.brand, fontSize: 13, fontWeight: '700', marginTop: 12 },

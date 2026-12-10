@@ -1,4 +1,4 @@
-import { Alert, Platform } from 'react-native';
+import { Alert } from 'react-native';
 
 // Small normalisers so screens can read backend snake_case and older response shapes.
 export const optionRows = (options) => {
@@ -43,10 +43,7 @@ export const statusColor = (status, palette) => {
 
 // Alert.alert does nothing on web, so fall back to confirm() there
 export const confirmAction = ({ title, message, confirmText = 'OK', destructive = false, onConfirm }) => {
-  if (Platform.OS === 'web') {
-    if (window.confirm(`${title}\n\n${message}`)) onConfirm();
-    return;
-  }
+  // Alert.alert shows our own styled dialog on every platform (components/AppDialog.js)
   Alert.alert(title, message, [
     { text: 'Cancel', style: 'cancel' },
     { text: confirmText, style: destructive ? 'destructive' : 'default', onPress: onConfirm },

@@ -9,7 +9,7 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { AuthContext } from '../App';
 import { catalogAPI, errorCode, errorText, sessionAPI, unwrap, unwrapList } from '../services/api';
 import { confirmAction, examIdOf, idOf, nameOf, optionRows } from '../services/ui';
@@ -54,10 +54,12 @@ export default function CBTScreen({ route, navigation }) {
   const [runningMock, setRunningMock] = useState(null);
   const [questions, setQuestions] = useState([]);
 
-  // Tells App.js to hide the tab bar in Focus Mode
+  // Tells App.js to hide the tab bar in Focus Mode, only while this screen is the one showing.
+  // The tab stays loaded after a mock, so going to the result or Home must bring the tabs back.
+  const isFocused = useIsFocused();
   useEffect(() => {
-    setSessionActive?.(questions.length > 0);
-  }, [questions.length, setSessionActive]);
+    setSessionActive?.(isFocused && questions.length > 0);
+  }, [isFocused, questions.length, setSessionActive]);
   useEffect(() => () => setSessionActive?.(false), [setSessionActive]);
   const [sessionId, setSessionId] = useState(null);
   const [sessionIds, setSessionIds] = useState([]);
@@ -811,20 +813,20 @@ export default function CBTScreen({ route, navigation }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white },
+  container: { flex: 1, backgroundColor: colors.surface },
   setupContent: { padding: 20, paddingBottom: 40 },
   kicker: { color: colors.brand, fontSize: 12, fontWeight: '700', letterSpacing: 1.5, marginBottom: 8, marginTop: 8 },
   setupTitle: { fontSize: 30, fontWeight: '700', color: colors.primaryDark, marginBottom: 8 },
   setupSub: { fontSize: 14, lineHeight: 21, color: colors.muted, marginBottom: 20 },
   modeRow: { flexDirection: 'row', gap: 12, marginBottom: 8 },
-  modeCard: { flex: 1, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 16 },
+  modeCard: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 16 },
   modeCardActive: { backgroundColor: colors.primarySoft, borderColor: colors.brand },
   modeTitleCard: { color: colors.primaryDark, fontSize: 15, fontWeight: '700', marginTop: 10, marginBottom: 4 },
   modeTitleCardActive: { color: colors.primaryDark },
   modeDesc: { color: colors.muted, fontSize: 12, lineHeight: 17 },
   label: { color: colors.primaryDark, fontSize: 15, fontWeight: '700', marginTop: 16, marginBottom: 10 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
+  chip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   chipActive: { backgroundColor: colors.primarySoft, borderColor: colors.brand },
   chipText: { color: colors.textBody, fontSize: 13, fontWeight: '500' },
   chipTextActive: { color: colors.primaryDark, fontWeight: '700' },
@@ -836,12 +838,12 @@ const makeStyles = (colors) => StyleSheet.create({
   runningCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: colors.amberSoft, borderWidth: 1, borderColor: colors.amber, marginBottom: 16 },
   runningTitle: { color: colors.primaryDark, fontSize: 14, fontWeight: '700' },
   runningText: { color: colors.textBody, fontSize: 12, marginTop: 2 },
-  runningBtn: { backgroundColor: colors.primaryDark, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
+  runningBtn: { backgroundColor: colors.navy, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
   runningBtnText: { color: colors.white, fontSize: 13, fontWeight: '700' },
-  input: { marginTop: 10, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: colors.textBody, fontSize: 14 },
+  input: { marginTop: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: colors.textBody, fontSize: 14 },
   errorText: { color: colors.danger, fontSize: 12, marginTop: 6 },
 
-  topBar: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 10, backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.line },
+  topBar: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 10, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.line },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   modeTitle: { color: colors.primaryDark, fontSize: 20, fontWeight: '700' },
   qCounter: { color: colors.muted, fontSize: 12, marginTop: 4 },
@@ -851,14 +853,14 @@ const makeStyles = (colors) => StyleSheet.create({
   timerDanger: { color: colors.danger },
   studyPill: { backgroundColor: colors.primarySoft, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.lineSoft },
   studyPillText: { color: colors.brand, fontSize: 12, fontWeight: '700' },
-  progressTrack: { height: 8, borderRadius: 999, backgroundColor: '#E8EEF8', overflow: 'hidden' },
+  progressTrack: { height: 8, borderRadius: 999, backgroundColor: colors.track, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 999, backgroundColor: colors.brand },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
   metaText: { color: colors.muted, fontSize: 12 },
   saveError: { color: colors.danger, fontSize: 12, paddingHorizontal: 20, paddingTop: 8 },
   navigator: { maxHeight: 56, borderBottomWidth: 1, borderBottomColor: colors.line },
   gridBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', marginVertical: 10 },
-  gridBtnActive: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
+  gridBtnActive: { backgroundColor: colors.navy, borderColor: colors.primaryDark },
   gridBtnAnswered: { backgroundColor: colors.primarySoft, borderColor: colors.brand },
   gridBtnFlagged: { borderColor: colors.amber, borderWidth: 2 },
   gridBtnText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
@@ -868,7 +870,7 @@ const makeStyles = (colors) => StyleSheet.create({
   qAreaContent: { padding: 20, paddingBottom: 24 },
   questionCard: { backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 18, borderWidth: 1, borderColor: colors.line, marginBottom: 18 },
   qText: { color: colors.primaryDark, fontSize: 18, lineHeight: 28, fontWeight: '600' },
-  option: { flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, marginBottom: 10 },
+  option: { flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, marginBottom: 10 },
   optionSelected: { borderColor: colors.brand, backgroundColor: colors.primarySoft },
   optionCorrect: { borderColor: colors.success, backgroundColor: colors.successSoft },
   optionWrong: { borderColor: colors.danger, backgroundColor: colors.dangerSoft },
@@ -880,24 +882,24 @@ const makeStyles = (colors) => StyleSheet.create({
   optionKeyWhite: { color: colors.white },
   optionVal: { flex: 1, color: colors.textBody, fontSize: 14, lineHeight: 20 },
   buttonDisabled: { opacity: 0.6 },
-  feedback: { padding: 16, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white },
-  feedbackCorrect: { backgroundColor: '#F7FCF8' },
-  feedbackWrong: { backgroundColor: '#FFF9F9' },
+  feedback: { padding: 16, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.surface },
+  feedbackCorrect: { backgroundColor: colors.correctBg },
+  feedbackWrong: { backgroundColor: colors.wrongBg },
   feedbackTitle: { color: colors.primaryDark, fontSize: 17, fontWeight: '700', marginBottom: 6 },
   explanation: { color: colors.textBody, fontSize: 14, lineHeight: 20, marginTop: 4 },
-  navBar: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white },
-  navBtn: { flex: 1, minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryDark },
-  navBtnGhost: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line },
+  navBar: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.surface },
+  navBtn: { flex: 1, minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.navy },
+  navBtnGhost: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   navBtnDisabled: { opacity: 0.45 },
   navBtnText: { color: colors.white, fontSize: 15, fontWeight: '700' },
   navBtnTextGhost: { color: colors.primaryDark },
-  submitBtn: { backgroundColor: colors.primaryDark },
-  flagBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
+  submitBtn: { backgroundColor: colors.navy },
+  flagBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   flagBtnActive: { backgroundColor: colors.amberSoft, borderColor: colors.amber },
   flagBtnText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
   flagBtnTextActive: { color: colors.amberStrong },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  topSubmit: { minHeight: 36, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryDark },
+  topSubmit: { minHeight: 36, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.navy },
   topSubmitText: { color: colors.white, fontSize: 13, fontWeight: '700' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -908,6 +910,6 @@ const makeStyles = (colors) => StyleSheet.create({
   clearBtnText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
   limitCard: { marginTop: 16, padding: 14, borderRadius: 14, backgroundColor: colors.amberSoft, borderWidth: 1, borderColor: colors.amber },
   limitText: { color: colors.textBody, fontSize: 13, lineHeight: 19 },
-  premiumLink: { alignSelf: 'flex-start', marginTop: 10, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.amber },
+  premiumLink: { alignSelf: 'flex-start', marginTop: 10, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.amber },
   premiumLinkText: { color: colors.amberStrong, fontSize: 13, fontWeight: '700' },
 });

@@ -243,10 +243,10 @@ export default function SettingsScreen({ navigation }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white, padding: 16 },
+  container: { flex: 1, backgroundColor: colors.surface, padding: 16 },
   eyebrow: { color: colors.brand, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, marginBottom: 6, marginTop: 8 },
   title: { fontSize: 30, fontWeight: '700', color: colors.primaryDark, marginBottom: 16 },
-  card: { backgroundColor: colors.white, borderRadius: 16, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: colors.line },
+  card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: colors.line },
   sectionTitle: { color: colors.primaryDark, fontWeight: '700', fontSize: 16, marginBottom: 10 },
   cardHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   changeBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: colors.brand },
@@ -262,7 +262,7 @@ const makeStyles = (colors) => StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line },
   lengthRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  appearanceChip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
+  appearanceChip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   appearanceChipSelected: { borderColor: colors.brand, backgroundColor: colors.primarySoft },
   lengthText: { color: colors.muted, fontSize: 13, fontWeight: '700' },
   lengthTextSelected: { color: colors.brand },
@@ -271,7 +271,7 @@ const makeStyles = (colors) => StyleSheet.create({
   examDateBtn: { backgroundColor: colors.brand, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10 },
   examDateBtnText: { color: colors.white, fontSize: 13, fontWeight: '700' },
   colon: { color: colors.primaryDark, fontWeight: 'bold' },
-  logout: { backgroundColor: colors.white, borderRadius: 12, padding: 14, alignItems: 'center', marginTop: 8, borderWidth: 1, borderColor: '#F2CACA' },
+  logout: { backgroundColor: colors.surface, borderRadius: 12, padding: 14, alignItems: 'center', marginTop: 8, borderWidth: 1, borderColor: '#F2CACA' },
   logoutText: { color: colors.danger, fontWeight: '700', fontSize: 16 },
   version: { color: colors.faint, textAlign: 'center', marginTop: 16, marginBottom: 24, fontSize: 11 },
 });

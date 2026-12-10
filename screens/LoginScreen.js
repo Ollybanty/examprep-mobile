@@ -54,7 +54,7 @@ export default function LoginScreen({ navigation, route }) {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.white }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.surface }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.top}>
           <BrandMark width={250} height={62} style={styles.logo} />
@@ -108,7 +108,7 @@ const makeStyles = (colors) =>
   StyleSheet.create({
     container: {
       flexGrow: 1,
-      backgroundColor: colors.white,
+      backgroundColor: colors.surface,
       paddingHorizontal: 24,
       paddingTop: 72,
       paddingBottom: 32,

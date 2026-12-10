@@ -124,7 +124,7 @@ export default function WeakTopicsScreen({ navigation }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white, padding: 16 },
+  container: { flex: 1, backgroundColor: colors.surface, padding: 16 },
   centred: { justifyContent: 'center', alignItems: 'center' },
   eyebrow: { color: colors.brand, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, marginBottom: 6, marginTop: 8 },
   title: { fontSize: 30, fontWeight: '700', color: colors.primaryDark, marginBottom: 4 },
@@ -136,14 +136,14 @@ const makeStyles = (colors) => StyleSheet.create({
   recommendCard: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.lineSoft, borderRadius: 16, padding: 16, marginBottom: 16 },
   sectionTitle: { color: colors.primaryDark, fontWeight: '700', fontSize: 17, marginBottom: 10 },
   recommendRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.lineSoft },
-  rankBadge: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', marginRight: 12, borderWidth: 1, borderColor: colors.line },
+  rankBadge: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginRight: 12, borderWidth: 1, borderColor: colors.line },
   rankText: { color: colors.brand, fontWeight: '700', fontSize: 12 },
   recommendName: { color: colors.primaryDark, fontWeight: '700', fontSize: 14 },
   recommendMeta: { color: colors.muted, fontSize: 12, marginTop: 2 },
   emptyCard: { backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: colors.line },
   emptyTitle: { color: colors.primaryDark, fontSize: 17, fontWeight: '700', marginTop: 10, marginBottom: 6 },
   emptyText: { color: colors.muted, textAlign: 'center', lineHeight: 20 },
-  groupCard: { backgroundColor: colors.white, borderRadius: 16, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: colors.line },
+  groupCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: colors.line },
   groupTitle: { color: colors.primaryDark, fontWeight: '700', fontSize: 16, marginBottom: 10 },
   topicRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#F0F3F8' },
   topicName: { color: colors.textBody, flex: 1, marginLeft: 10, fontSize: 13 },

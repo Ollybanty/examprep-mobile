@@ -91,7 +91,7 @@ export default function ForgotPasswordScreen({ navigation, route }) {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.white }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.surface }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.top}>
           <BrandMark width={180} height={45} style={{ marginBottom: 24 }} />
@@ -149,7 +149,7 @@ export default function ForgotPasswordScreen({ navigation, route }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: colors.white, paddingHorizontal: 24, paddingTop: 56, paddingBottom: 32 },
+  container: { flexGrow: 1, backgroundColor: colors.surface, paddingHorizontal: 24, paddingTop: 56, paddingBottom: 32 },
   top: { alignItems: 'center', marginBottom: 20 },
   title: { fontSize: 32, lineHeight: 40, fontWeight: '700', color: colors.primaryDark, marginBottom: 10, textAlign: 'center' },
   subtitle: { fontSize: 13, lineHeight: 20, color: colors.textBody, textAlign: 'center', paddingHorizontal: 8 },
@@ -159,7 +159,7 @@ const makeStyles = (colors) => StyleSheet.create({
   noticeTextOk: { color: colors.primaryDark },
   label: { color: colors.primaryDark, fontSize: 14, fontWeight: '600', marginBottom: 10, marginTop: 4 },
   codeRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginBottom: 16 },
-  codeBox: { flex: 1, minWidth: 0, paddingHorizontal: 0, height: 52, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, color: colors.primaryDark, fontSize: 20, fontWeight: '700' },
+  codeBox: { flex: 1, minWidth: 0, paddingHorizontal: 0, height: 52, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, color: colors.primaryDark, fontSize: 20, fontWeight: '700' },
   codeBoxFilled: { borderColor: colors.primary },
   link: { marginTop: 18, alignItems: 'center' },
   hint: { color: colors.muted, fontSize: 12, marginTop: -6, marginBottom: 10, paddingHorizontal: 2 },

@@ -33,7 +33,7 @@ export default function VerifiedScreen({ route }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white, padding: 24, alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, backgroundColor: colors.surface, padding: 24, alignItems: 'center', justifyContent: 'center' },
   iconWrap: { width: 110, height: 110, borderRadius: 55, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
   title: { fontSize: 48, lineHeight: 56, fontWeight: '700', color: colors.primaryDark, marginBottom: 12, textAlign: 'center' },
   subtitle: { fontSize: 16, lineHeight: 26, color: colors.primaryDark, textAlign: 'center', paddingHorizontal: 16, fontWeight: '500' },

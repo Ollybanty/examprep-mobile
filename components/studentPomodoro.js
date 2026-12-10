@@ -105,7 +105,7 @@ const makeStyles = (colors) => StyleSheet.create({
   title: { color: colors.primaryDark, fontSize: 16, fontWeight: '700' },
   hint: { color: colors.muted, fontSize: 12, marginTop: 4 },
   lengths: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  length: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
+  length: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   lengthActive: { borderColor: colors.brand, backgroundColor: colors.primarySoft },
   lengthOff: { opacity: 0.5 },
   lengthText: { color: colors.muted, fontWeight: '700', fontSize: 13 },
@@ -116,6 +116,6 @@ const makeStyles = (colors) => StyleSheet.create({
   buttons: { flexDirection: 'row', gap: 10, marginTop: 16 },
   primary: { flex: 1, backgroundColor: colors.brand, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
   primaryText: { color: colors.white, fontWeight: '700' },
-  secondary: { flex: 1, borderWidth: 1, borderColor: colors.brand, borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: colors.white },
+  secondary: { flex: 1, borderWidth: 1, borderColor: colors.brand, borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: colors.surface },
   secondaryText: { fontWeight: '700' },
 });

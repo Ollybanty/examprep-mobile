@@ -8,7 +8,7 @@ export default function WelcomeScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.white }} contentContainerStyle={styles.container}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={styles.container}>
       <View style={styles.top}>
         <BrandMark width={250} height={62} style={{ marginBottom: 42 }} />
         <Text style={styles.title}>Learn smarter.{'\n'}Prepare better.</Text>
@@ -30,7 +30,7 @@ export default function WelcomeScreen({ navigation }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: colors.white, paddingHorizontal: 24, paddingTop: 76, paddingBottom: 40, justifyContent: 'space-between' },
+  container: { flexGrow: 1, backgroundColor: colors.surface, paddingHorizontal: 24, paddingTop: 76, paddingBottom: 40, justifyContent: 'space-between' },
   top: { alignItems: 'center', paddingTop: 8 },
   title: { fontSize: 38, lineHeight: 48, fontWeight: '700', color: colors.primaryDark, textAlign: 'center', marginBottom: 20 },
   subtitle: { fontSize: 15, lineHeight: 25, color: colors.textBody, textAlign: 'center', paddingHorizontal: 8 },

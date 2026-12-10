@@ -191,7 +191,7 @@ export default function RegisterScreen({ navigation, route }) {
   const isTeacher = form.role === 'teacher';
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.white }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.surface }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.top}>
           <BrandMark width={250} height={62} style={styles.logo} />
@@ -323,7 +323,7 @@ const makeStyles = (colors) =>
   StyleSheet.create({
     content: {
       flexGrow: 1,
-      backgroundColor: colors.white,
+      backgroundColor: colors.surface,
       paddingHorizontal: 24,
       paddingTop: 56,
       paddingBottom: 32,
@@ -351,7 +351,7 @@ const makeStyles = (colors) =>
       borderRadius: 12,
       borderWidth: 1,
       borderColor: colors.line,
-      backgroundColor: colors.white,
+      backgroundColor: colors.surface,
       color: colors.primaryDark,
       fontSize: 20,
       fontWeight: '700',
@@ -365,13 +365,13 @@ const makeStyles = (colors) =>
       borderRadius: 12,
       borderWidth: 1,
       borderColor: colors.line,
-      backgroundColor: colors.white,
+      backgroundColor: colors.surface,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 8,
     },
-    roleChipActive: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
+    roleChipActive: { backgroundColor: colors.navy, borderColor: colors.primaryDark },
     roleText: { color: colors.primaryDark, fontSize: 15, fontWeight: '600' },
     roleTextActive: { color: colors.white },
     teacherNote: { flexDirection: 'row', gap: 8, backgroundColor: colors.primarySoft, borderRadius: 10, padding: 12, marginBottom: 14 },

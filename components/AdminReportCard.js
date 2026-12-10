@@ -90,7 +90,7 @@ export default function AdminReportCard({ report, busy, onClose, onEditQuestion 
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  card: { backgroundColor: colors.white, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
+  card: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
   headRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
   reporter: { color: colors.primaryDark, fontSize: 14, fontWeight: '700', flex: 1 },
   badge: { fontSize: 11, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' },
@@ -105,7 +105,7 @@ const makeStyles = (colors) => StyleSheet.create({
   optionRight: { color: colors.success, fontWeight: '700' },
   link: { color: colors.brand, fontSize: 13, fontWeight: '700', marginTop: 10 },
   label: { color: colors.primaryDark, fontSize: 13, fontWeight: '700', marginTop: 14 },
-  input: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: colors.primaryDark, fontSize: 14, marginTop: 8, minHeight: 64, textAlignVertical: 'top' },
+  input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: colors.primaryDark, fontSize: 14, marginTop: 8, minHeight: 64, textAlignVertical: 'top' },
   inputError: { borderColor: colors.danger },
   counter: { color: colors.muted, fontSize: 11, marginTop: 4 },
   error: { color: colors.danger, fontSize: 12, marginTop: 4 },

@@ -67,6 +67,13 @@ export const palettes = {
 
     danger: '#DC4545',
     dangerSoft: '#FCDEDE',
+    // stays dark navy in both themes, for hero cards with white text
+    navy: '#031D57',
+    track: '#E8EEF8',
+    correctBg: '#F8FCF8',
+    correctLine: '#BFE7C5',
+    wrongBg: '#FFF9F9',
+    wrongLine: '#F2CACA',
   },
   dark: {
     // Figma is light; dark kept as safe mapping using same brand hues.
@@ -114,6 +121,12 @@ export const palettes = {
     yellow: '#FFE62E',
     danger: '#F06A6A',
     dangerSoft: '#3A1717',
+    navy: '#0F2548',
+    track: '#24324A',
+    correctBg: '#12291A',
+    correctLine: '#2E6B3A',
+    wrongBg: '#2A1414',
+    wrongLine: '#6B2A2A',
   },
 };
 

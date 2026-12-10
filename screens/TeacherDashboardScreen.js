@@ -127,12 +127,12 @@ function Action({ title, icon, onPress, colors, styles }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white, padding: 16 },
+  container: { flex: 1, backgroundColor: colors.surface, padding: 16 },
   eyebrow: { color: colors.brand, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, marginBottom: 6, marginTop: 8 },
   title: { fontSize: 30, fontWeight: '700', color: colors.primaryDark, marginBottom: 4 },
   subtext: { color: colors.muted, fontSize: 13, lineHeight: 20, marginBottom: 16 },
   stats: { flexDirection: 'row', gap: 10, marginBottom: 14 },
-  statCard: { flex: 1, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 14 },
+  statCard: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 14 },
   statIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   statValue: { fontSize: 24, fontWeight: '700', color: colors.primaryDark },
   statLabel: { color: colors.muted, fontSize: 12, marginTop: 2 },
@@ -146,7 +146,7 @@ const makeStyles = (colors) => StyleSheet.create({
   shareBtn: { padding: 8, marginRight: 2 },
   empty: { backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: colors.line },
   emptyText: { color: colors.muted, lineHeight: 20 },
-  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderRadius: 16, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
+  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
   cardTitle: { color: colors.primaryDark, fontSize: 15, fontWeight: '700' },
   cardMeta: { color: colors.muted, fontSize: 12, marginTop: 4 },
   doneText: { color: colors.primaryDark, fontSize: 13, fontWeight: '700', marginLeft: 10 },

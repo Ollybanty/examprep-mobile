@@ -66,11 +66,11 @@ const makeStyles = (colors) =>
       borderColor: 'transparent',
     },
     primary: {
-      backgroundColor: colors.primaryDark, // Figma dark navy button fill seen on mobile screens
+      backgroundColor: colors.navy, // Figma dark navy button fill seen on mobile screens
       borderColor: colors.primaryDark,
     },
     secondary: {
-      backgroundColor: colors.white,
+      backgroundColor: colors.surface,
       borderColor: colors.primary,
     },
     ghost: {

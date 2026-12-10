@@ -67,7 +67,7 @@ const makeStyles = (colors) =>
       borderRadius: 12,
       borderWidth: 1,
       borderColor: colors.line,
-      backgroundColor: colors.white,
+      backgroundColor: colors.surface,
       paddingHorizontal: 16,
       flexDirection: 'row',
       alignItems: 'center',

@@ -156,18 +156,18 @@ function Stat({ label, value, styles, testID }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white, padding: 16 },
+  container: { flex: 1, backgroundColor: colors.surface, padding: 16 },
   eyebrow: { color: colors.brand, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, marginBottom: 6, marginTop: 8 },
   title: { fontSize: 30, fontWeight: '700', color: colors.primaryDark, marginBottom: 4 },
   subtext: { color: colors.muted, fontSize: 13, lineHeight: 20, marginBottom: 16 },
   notice: { backgroundColor: colors.dangerSoft, borderLeftWidth: 3, borderLeftColor: colors.danger, padding: 12, borderRadius: 8, marginBottom: 12 },
   noticeText: { color: colors.danger, fontSize: 13, lineHeight: 18 },
   stats: { flexDirection: 'row', gap: 10, marginBottom: 10 },
-  statCard: { flex: 1, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 14 },
+  statCard: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 14 },
   statValue: { fontSize: 24, fontWeight: '700', color: colors.primaryDark },
   statLabel: { color: colors.muted, fontSize: 12, marginTop: 2 },
   section: { fontSize: 18, fontWeight: '700', color: colors.primaryDark, marginTop: 18, marginBottom: 12 },
-  card: { backgroundColor: colors.white, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: colors.line },
+  card: { backgroundColor: colors.surface, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: colors.line },
   cardHint: { color: colors.muted, fontSize: 12, marginTop: 8, marginBottom: 10, lineHeight: 18 },
   muted: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   weakRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line, gap: 10 },

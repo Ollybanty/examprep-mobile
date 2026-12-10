@@ -145,8 +145,8 @@ export default function TeacherClassScreen({ route, navigation }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white, padding: 16 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
+  container: { flex: 1, backgroundColor: colors.surface, padding: 16 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   eyebrow: { color: colors.brand, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, marginBottom: 6, marginTop: 8 },
   title: { fontSize: 30, fontWeight: '700', color: colors.primaryDark, marginBottom: 4 },
   subtext: { color: colors.muted, fontSize: 13, lineHeight: 20, marginBottom: 14 },
@@ -162,7 +162,7 @@ const makeStyles = (colors) => StyleSheet.create({
   actionText: { color: colors.primaryDark, fontSize: 13, fontWeight: '700', flex: 1 },
   section: { fontSize: 18, fontWeight: '700', color: colors.primaryDark, marginTop: 14, marginBottom: 10 },
   muted: { color: colors.muted, fontSize: 12 },
-  card: { backgroundColor: colors.white, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
+  card: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { color: colors.primaryDark, fontSize: 14, fontWeight: '700' },
   cardMeta: { color: colors.muted, fontSize: 12, marginTop: 4 },

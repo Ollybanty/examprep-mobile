@@ -13,6 +13,7 @@ import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom
 import { tokenStore } from './services/tokenStore';
 import * as Network from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeProvider, useScreenTheme, useTheme } from './theme';
 import BrandMark from './components/BrandMark';
@@ -59,7 +60,7 @@ import { authAPI, API_URL, pingHealth, setOnUnauthorized } from './services/api'
 import { needsStudentOnboarding } from './services/authGate';
 import { isApprovedTeacher } from './services/teacher';
 import { confirmAction } from './services/ui';
-import './services/webAlert';
+import AppDialogHost from './components/AppDialog';
 
 export const AuthContext = createContext();
 
@@ -142,7 +143,7 @@ function MainTabs() {
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
-          backgroundColor: colors.white,
+          backgroundColor: colors.surface,
           borderTopWidth: 1,
           borderTopColor: colors.line,
           height: 68,
@@ -218,7 +219,7 @@ function OfflineTabs({ onRetry }) {
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
-          backgroundColor: colors.white,
+          backgroundColor: colors.surface,
           borderTopWidth: 1,
           borderTopColor: colors.line,
           height: 68,
@@ -499,7 +500,7 @@ function AppShell() {
             </TouchableOpacity>
           </>
         ) : null}
-        <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={colors.white} />
+        <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={colors.surface} />
       </View>
     );
   }
@@ -654,7 +655,7 @@ const makeStyles = (colors) => StyleSheet.create({
   },
   loadingTitle: { color: colors.teal, fontSize: 18, fontWeight: '700', letterSpacing: 0.3 },
   loadingHint: { color: colors.muted, fontSize: 13 },
-  gate: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, paddingHorizontal: 32 },
+  gate: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, paddingHorizontal: 32 },
   gateTitle: { color: colors.primaryDark, fontSize: 22, lineHeight: 28, fontWeight: '700', textAlign: 'center', marginTop: 28 },
   gateText: { color: colors.muted, fontSize: 14, lineHeight: 22, textAlign: 'center', marginTop: 10, maxWidth: 320 },
   gateRetry: { backgroundColor: colors.brand, borderRadius: 12, paddingHorizontal: 28, paddingVertical: 13, marginTop: 24 },
@@ -708,7 +709,7 @@ const makeStyles = (colors) => StyleSheet.create({
   },
   retryText: { color: colors.ink, fontSize: 14, fontWeight: '800' },
   idleBackdrop: { flex: 1, backgroundColor: 'rgba(3, 21, 75, 0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  idleBox: { width: '100%', maxWidth: 360, backgroundColor: colors.white, borderRadius: 20, padding: 24, alignItems: 'center' },
+  idleBox: { width: '100%', maxWidth: 360, backgroundColor: colors.surface, borderRadius: 20, padding: 24, alignItems: 'center' },
   idleTitle: { color: colors.primaryDark, fontSize: 20, fontWeight: '800', marginBottom: 8 },
   idleText: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   idleCount: { color: colors.brand, fontSize: 44, fontWeight: '800', marginVertical: 6 },
@@ -719,10 +720,23 @@ const makeStyles = (colors) => StyleSheet.create({
   idleStayText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
 });
 
+// Android draws the app behind its own back, home and recent buttons, so we keep
+// clear of them here once for every screen (the iPhone home bar too on the web build)
+function BottomSafeArea({ children }) {
+  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  return <View style={{ flex: 1, paddingBottom: insets.bottom, backgroundColor: colors.surface }}>{children}</View>;
+}
+
 export default function App() {
   return (
-    <ThemeProvider>
-      <AppShell />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <BottomSafeArea>
+          <AppShell />
+        </BottomSafeArea>
+        <AppDialogHost />
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }

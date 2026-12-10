@@ -168,7 +168,7 @@ export default function ClassScreen({ route, navigation }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white, padding: 16 },
+  container: { flex: 1, backgroundColor: colors.surface, padding: 16 },
   eyebrow: { color: colors.brand, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, marginBottom: 6, marginTop: 8 },
   title: { fontSize: 30, fontWeight: '700', color: colors.primaryDark, marginBottom: 4 },
   subtext: { color: colors.muted, fontSize: 13, marginBottom: 20 },
@@ -180,7 +180,7 @@ const makeStyles = (colors) => StyleSheet.create({
   emptyCard: { backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: colors.line },
   emptyTitle: { color: colors.primaryDark, fontSize: 17, fontWeight: '700', marginTop: 10, marginBottom: 4 },
   emptyText: { color: colors.muted, textAlign: 'center' },
-  card: { backgroundColor: colors.white, borderRadius: 16, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
+  card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   cardTitle: { color: colors.primaryDark, fontWeight: '700', fontSize: 15 },
   cardMeta: { color: colors.muted, fontSize: 12, marginTop: 4, lineHeight: 18 },
@@ -190,8 +190,8 @@ const makeStyles = (colors) => StyleSheet.create({
   badgeText: { fontSize: 11, fontWeight: '700' },
   badgeTextDone: { color: colors.successDeep },
   badgeTextPending: { color: colors.amberStrong },
-  startButton: { backgroundColor: colors.primaryDark, borderRadius: 12, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', marginTop: 14, flexDirection: 'row', gap: 8 },
+  startButton: { backgroundColor: colors.navy, borderRadius: 12, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', marginTop: 14, flexDirection: 'row', gap: 8 },
   startButtonText: { color: colors.white, fontWeight: '700', fontSize: 14 },
-  resultButton: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line },
+  resultButton: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   resultButtonText: { color: colors.primaryDark },
 });

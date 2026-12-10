@@ -308,7 +308,7 @@ export default function OnboardingScreen({ navigation, route }) {
 
 const makeStyles = (colors) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.white },
+    container: { flex: 1, backgroundColor: colors.surface },
     content: { padding: 24, paddingTop: 48, paddingBottom: 40 },
     centered: { justifyContent: 'center', alignItems: 'center' },
     top: { alignItems: 'center', marginBottom: 8 },
@@ -319,7 +319,7 @@ const makeStyles = (colors) =>
     noticeText: { color: colors.danger, fontSize: 13, lineHeight: 18 },
     label: { color: colors.primaryDark, fontSize: 16, fontWeight: '700', marginTop: 16, marginBottom: 12 },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-    examCard: { minWidth: '47%', flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
+    examCard: { minWidth: '47%', flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
     examCardActive: { borderColor: colors.brand, backgroundColor: colors.primarySoft },
     radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.line, marginRight: 10, alignItems: 'center', justifyContent: 'center' },
     radioActive: { borderColor: colors.brand },
@@ -327,7 +327,7 @@ const makeStyles = (colors) =>
     examText: { color: colors.textBody, fontSize: 14, fontWeight: '600', flexShrink: 1 },
     examTextActive: { color: colors.primaryDark },
     examDetail: { color: colors.muted, fontSize: 12, marginTop: 3 },
-    subjectChip: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, marginBottom: 4 },
+    subjectChip: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, marginBottom: 4 },
     subjectChipActive: { borderColor: colors.brand, backgroundColor: colors.primarySoft },
     subjectText: { color: colors.textBody, fontSize: 13, fontWeight: '500' },
     subjectTextActive: { color: colors.primaryDark, fontWeight: '700' },

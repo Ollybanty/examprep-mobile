@@ -26,7 +26,7 @@ export default function AdminPills({ options, value, onChange, testIDPrefix = 'a
 
 const makeStyles = (colors) => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
+  pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   pillActive: { backgroundColor: colors.primarySoft, borderColor: colors.brand },
   text: { color: colors.textBody, fontSize: 13, fontWeight: '500' },
   textActive: { color: colors.primaryDark, fontWeight: '700' },

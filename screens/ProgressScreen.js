@@ -82,23 +82,23 @@ function Card({ icon, label, value, colors, styles, color, bg }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white, padding: 16 },
+  container: { flex: 1, backgroundColor: colors.surface, padding: 16 },
   eyebrow: { color: colors.brand, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, marginBottom: 6, marginTop: 8 },
   title: { fontSize: 30, fontWeight: '700', color: colors.primaryDark, marginBottom: 4 },
   subtext: { color: colors.muted, fontSize: 13, lineHeight: 20, marginBottom: 16 },
   stats: { flexDirection: 'row', gap: 10, marginBottom: 10 },
-  statCard: { flex: 1, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 14 },
+  statCard: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 14 },
   statIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   statValue: { fontSize: 24, fontWeight: '700', color: colors.primaryDark },
   statLabel: { color: colors.muted, fontSize: 12, marginTop: 2 },
   section: { fontSize: 18, fontWeight: '700', color: colors.primaryDark, marginTop: 14, marginBottom: 12 },
   empty: { backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: colors.line },
   emptyText: { color: colors.muted, textAlign: 'center', lineHeight: 20 },
-  subjectCard: { backgroundColor: colors.white, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: colors.line, marginBottom: 10 },
+  subjectCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: colors.line, marginBottom: 10 },
   subjectRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   subjectName: { color: colors.primaryDark, fontSize: 15, fontWeight: '700' },
   subjectPct: { color: colors.brand, fontSize: 14, fontWeight: '700' },
-  track: { height: 8, borderRadius: 999, backgroundColor: '#E8EEF8', overflow: 'hidden' },
+  track: { height: 8, borderRadius: 999, backgroundColor: colors.track, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 999, backgroundColor: colors.brand },
   subjectMeta: { color: colors.muted, fontSize: 12, marginTop: 8 },
 });

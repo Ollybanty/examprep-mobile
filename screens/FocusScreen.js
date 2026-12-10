@@ -426,8 +426,8 @@ export default function FocusScreen() {
 
 const makeStyles = (colors) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.white },
-    content: { padding: 20, paddingBottom: 48, backgroundColor: colors.white },
+    container: { flex: 1, backgroundColor: colors.surface },
+    content: { padding: 20, paddingBottom: 48, backgroundColor: colors.surface },
     centered: { alignItems: 'center', justifyContent: 'center' },
     title: { fontSize: 32, lineHeight: 40, fontWeight: '700', color: colors.primaryDark, marginBottom: 8 },
     section: { fontSize: 18, lineHeight: 24, fontWeight: '700', color: colors.primaryDark, marginTop: 24, marginBottom: 10 },
@@ -465,7 +465,7 @@ const makeStyles = (colors) =>
     link: { color: colors.brand, fontWeight: '600' },
     dndLink: { paddingVertical: 12 },
     input: {
-      backgroundColor: colors.white,
+      backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.line,
       borderRadius: radius.input,
