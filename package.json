@@ -8,7 +8,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "update:preview": "EXPO_PUBLIC_API_URL=https://examprep-ng-api.onrender.com npx eas-cli update --channel preview --platform android"
+    "update:preview": "EXPO_PUBLIC_API_URL=https://examprep-ng-api.onrender.com npx eas-cli update --channel preview --environment preview --platform android"
   },
   "dependencies": {
     "@expo/ngrok": "^4.1.3",
