@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import { analyticsAPI, unwrap } from '../services/api';
 import { averageScore, fetchHistory } from '../services/history';
 import { nameOf } from '../services/ui';
 import BackButton from '../components/BackButton';
+import { PageSkeleton } from '../components/Skeleton';
 
 export default function ProgressScreen() {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -33,7 +34,7 @@ export default function ProgressScreen() {
   const developing = totalTopics.filter((t) => t.status === 'developing').length;
   const avg = averageScore(history);
 
-  if (loading) return <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}><ActivityIndicator color={colors.brand} size="large" /></View>;
+  if (loading) return <View style={styles.container}><BackButton /><PageSkeleton stats={2} cards={3} /></View>;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>

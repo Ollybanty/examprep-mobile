@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useScreenTheme } from '../theme';
@@ -10,6 +10,7 @@ import { examIdOf, idOf, nameOf, statusColor } from '../services/ui';
 import { masteryBadge, sessionSummary, trendOf } from '../services/studentStats';
 import { Pills, ScoreChart } from '../components/studentUi';
 import BackButton from '../components/BackButton';
+import { PageSkeleton } from '../components/Skeleton';
 
 const TREND_MODES = [
   { value: 'all', label: 'All' },
@@ -61,7 +62,7 @@ export default function AnalyticsScreen({ navigation }) {
     examId, subjectId: idOf(subject), subjectName: nameOf(subject), weakTopics: true,
   });
 
-  if (loading) return <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}><ActivityIndicator color={colors.brand} size="large" /></View>;
+  if (loading) return <View style={styles.container}><BackButton /><PageSkeleton stats={4} cards={2} /></View>;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>

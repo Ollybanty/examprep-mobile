@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useRef, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -10,6 +10,7 @@ import { examIdOf, idOf, nameOf } from '../services/ui';
 import { formatDate, pagesOf } from '../services/studentStats';
 import { Pager, Pills, QuestionCard } from '../components/studentUi';
 import BackButton from '../components/BackButton';
+import { Skeleton, Bone, PageSkeleton } from '../components/Skeleton';
 
 const KEY = 'bookmarked_questions';
 const PAGE_SIZE = 10;
@@ -114,11 +115,11 @@ export default function BookmarksScreen({ navigation }) {
         testIDPrefix="bookmarks-subject"
       />
 
-      <Text style={styles.total} testID="bookmarks-total">{loading ? 'Loading…' : `${total} saved question${total === 1 ? '' : 's'}`}</Text>
+      {loading ? <Skeleton testID="bookmarks-total-loading"><Bone width={130} height={14} style={{ marginVertical: 4 }} /></Skeleton> : <Text style={styles.total} testID="bookmarks-total">{`${total} saved question${total === 1 ? '' : 's'}`}</Text>}
 
       {error ? <View style={styles.notice}><Text style={styles.noticeText}>{error}</Text></View> : null}
 
-      {loading ? <ActivityIndicator color={colors.brand} style={{ marginTop: 30 }} /> : items.length === 0 && !error ? (
+      {loading ? <PageSkeleton heading={false} cards={3} style={{ marginTop: 12 }} /> : items.length === 0 && !error ? (
         <View style={styles.empty}>
           <Ionicons name="bookmark-outline" size={40} color={colors.primaryMid} />
           <Text style={styles.emptyTitle}>No bookmarks yet</Text>

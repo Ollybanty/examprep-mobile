@@ -24,6 +24,7 @@ import {
 import { useScreenTheme, useTheme } from '../theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { replayTour } from '../components/AppTour';
+import { CardBones, Skeleton } from '../components/Skeleton';
 
 export default function SettingsScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -40,7 +41,7 @@ export default function SettingsScreen({ navigation }) {
   useFocusEffect(useCallback(() => {
     if (!isStudent) return undefined;
     let active = true;
-    authAPI.usage().then((res) => { if (active) setUsage(unwrap(res)); }).catch(() => {});
+    authAPI.usage().then((res) => { if (active) setUsage(unwrap(res)); }).catch(() => { if (active) setUsage((u) => u || false); });
     return () => { active = false; };
   }, [isStudent, user?.target_exam]));
 
@@ -134,6 +135,9 @@ export default function SettingsScreen({ navigation }) {
         </View>
       ) : null}
 
+      {isStudent && usage === null ? (
+        <Skeleton testID="settings-usage-skeleton"><CardBones lines={4} /></Skeleton>
+      ) : null}
       {isStudent && usage ? (
         <View style={styles.card} testID="settings-usage">
           <Text style={styles.sectionTitle}>Used today</Text>

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import { teacherAPI, unwrapList, errorText } from '../services/api';
 import { nameOf } from '../services/ui';
 import { downloadResultsCsv, formatDateTime, modeLabel, plural } from '../services/teacher';
+import { PageSkeleton } from '../components/Skeleton';
 
 const PAGE_SIZE = 5;
 
@@ -135,7 +136,7 @@ export default function StudentPerformanceScreen({ route }) {
         <View style={styles.empty}><Text style={styles.emptyText}>No classes yet. Create a class to see results here.</Text></View>
       ) : null}
 
-      {loading && !data ? <ActivityIndicator color={colors.brand} style={{ marginTop: 16 }} /> : null}
+      {loading && !data ? <PageSkeleton heading={false} stats={4} rows={4} style={{ marginTop: 12 }} /> : null}
 
       {data ? (
         <>

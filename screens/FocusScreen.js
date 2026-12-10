@@ -18,6 +18,7 @@ import { AuthContext } from '../App';
 import { authAPI } from '../services/api';
 import StudentPomodoro from '../components/studentPomodoro';
 import BackButton from '../components/BackButton';
+import { PageSkeleton } from '../components/Skeleton';
 
 const APPS = [
   { key: 'phone', label: 'Phone calls' },
@@ -244,8 +245,9 @@ export default function FocusScreen() {
 
   if (!ready) {
     return (
-      <View style={[styles.container, styles.centered]}>
-        <ActivityIndicator color={colors.brand} />
+      <View style={[styles.container, { padding: 16 }]}>
+        <BackButton />
+        <PageSkeleton cards={3} />
       </View>
     );
   }

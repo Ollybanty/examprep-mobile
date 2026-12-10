@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity, Alert, TextInput } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Alert, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useScreenTheme } from '../theme';
@@ -13,6 +13,7 @@ import AdminPager from '../components/AdminPager';
 import AdminInviteCard from '../components/AdminInviteCard';
 import AdminReportCard from '../components/AdminReportCard';
 import BackButton from '../components/BackButton';
+import { PageSkeleton } from '../components/Skeleton';
 
 const planOf = (u) => String(u?.plan_tier || 'free').toLowerCase();
 const isActive = (u) => u?.is_active !== false;
@@ -307,7 +308,7 @@ export default function AdminListScreen({ route, navigation }) {
         ) : null}
       </View>
 
-      {loading && !items.length ? <ActivityIndicator color={colors.brand} style={{ marginTop: 30 }} /> : error ? (
+      {loading && !items.length ? <PageSkeleton heading={false} rows={5} style={{ marginTop: 12 }} /> : error ? (
         <View style={styles.empty}><Ionicons name="alert-circle-outline" size={28} color={colors.amber} /><Text style={styles.emptyText}>{error}</Text></View>
       ) : items.length === 0 ? (
         <View style={styles.empty}><Ionicons name="folder-open-outline" size={34} color={colors.primaryMid} /><Text style={styles.emptyTitle}>Nothing here</Text><Text style={styles.emptyText}>{emptyText()}</Text></View>

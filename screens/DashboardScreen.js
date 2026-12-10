@@ -13,6 +13,7 @@ import { radius, spacing, type, useScreenTheme } from '../theme';
 import BrandMark from '../components/BrandMark';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { computeStreak, sessionDateOf, daysUntil } from '../services/streaks';
+import { CardBones, Skeleton, StatBones } from '../components/Skeleton';
 
 export default function DashboardScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -25,6 +26,7 @@ export default function DashboardScreen({ navigation }) {
   const [summary, setSummary] = useState(null);
   const [recent, setRecent] = useState([]);
   const [nextStep, setNextStep] = useState(null);
+  const [loaded, setLoaded] = useState(false);
   const isPro = isProUser(user);
 
   useFocusEffect(
@@ -50,6 +52,7 @@ export default function DashboardScreen({ navigation }) {
         setNextStep(history || masteryData ? nextStepOf(masteryData, history?.sessions || []) : null);
         setUsage(today);
         setStreak(computeStreak((history?.sessions || []).map(sessionDateOf)));
+        setLoaded(true);
         AsyncStorage.getItem('exam_date_v1').then((v) => { if (active) setExamDate(v || null); }).catch(() => {});
       })();
       return () => {
@@ -104,6 +107,7 @@ export default function DashboardScreen({ navigation }) {
         </TouchableOpacity>
       </View>
 
+      {!loaded ? <DashboardBones /> : (<>
       {running ? (
         <TouchableOpacity style={styles.runningCard} activeOpacity={0.85} onPress={() => resumeSession(navigation, running)} testID="dashboard-resume">
           <Ionicons name="time-outline" size={20} color={colors.amberStrong} />
@@ -206,6 +210,7 @@ export default function DashboardScreen({ navigation }) {
         </View>
         <ScoreChart points={recent} height={100} emptyText="Your scores will show here after your first session." />
       </View>
+      </>)}
 
       <Text style={styles.sectionLabel}>Quick actions</Text>
       <View style={styles.grid}>
@@ -228,6 +233,21 @@ export default function DashboardScreen({ navigation }) {
         <Text style={styles.logoutText}>Log out</Text>
       </TouchableOpacity>
     </ScrollView>
+  );
+}
+
+// Shown while the first numbers load, shaped like the cards that follow
+function DashboardBones() {
+  return (
+    <Skeleton testID="dashboard-skeleton">
+      <CardBones lines={2} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <CardBones lines={1} style={{ flex: 1 }} />
+        <CardBones lines={1} style={{ flex: 1 }} />
+      </View>
+      <StatBones count={4} />
+      <CardBones lines={4} />
+    </Skeleton>
   );
 }
 

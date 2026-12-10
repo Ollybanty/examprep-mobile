@@ -1,11 +1,12 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import { catalogAPI, unwrapList } from '../services/api';
 import { examIdOf, idOf, nameOf } from '../services/ui';
 import { AuthContext } from '../App';
 import BackButton from '../components/BackButton';
+import { Skeleton, Bone, PageSkeleton } from '../components/Skeleton';
 
 export default function SyllabusScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -60,7 +61,7 @@ export default function SyllabusScreen({ navigation }) {
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
       </TouchableOpacity>
-      {loading ? <ActivityIndicator color={colors.brand} style={{ marginTop: 30 }} /> : subjects.map((subject) => {
+      {loading ? <PageSkeleton heading={false} cards={4} style={{ marginTop: 12 }} /> : subjects.map((subject) => {
         const sid = idOf(subject);
         const isOpen = open === sid;
         const topics = topicsBySubject[sid];
@@ -72,7 +73,7 @@ export default function SyllabusScreen({ navigation }) {
             </TouchableOpacity>
             {isOpen ? (
               <View style={styles.topics}>
-                {!topics ? <ActivityIndicator color={colors.brand} /> : topics.length === 0 ? <Text style={styles.muted}>No topics found.</Text> : topics.map((topic) => (
+                {!topics ? <Skeleton>{[0, 1, 2].map((i) => <Bone key={i} width={i === 2 ? '55%' : '80%'} height={13} style={{ marginVertical: 8 }} />)}</Skeleton> : topics.length === 0 ? <Text style={styles.muted}>No topics found.</Text> : topics.map((topic) => (
                   <TouchableOpacity key={topic._id} style={styles.topicRow} onPress={() => navigation.navigate('Practice', { examId: examIdOf(user), subjectId: sid, topicId: topic._id, subjectName: nameOf(subject), topicName: nameOf(topic) })}>
                     <Text style={styles.topicName}>{nameOf(topic)}</Text>
                     <Ionicons name="arrow-forward" size={16} color={colors.muted} />

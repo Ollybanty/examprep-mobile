@@ -15,6 +15,7 @@ import { nameOf } from '../services/ui';
 import { averageScore, fetchHistory, resumeSession } from '../services/history';
 import { sessionAPI } from '../services/api';
 import BackButton from '../components/BackButton';
+import { PageSkeleton } from '../components/Skeleton';
 
 const PAGE_SIZE = 20;
 
@@ -143,7 +144,7 @@ export default function ReviewScreen({ navigation }) {
       {!loading && listTotal > 0 ? <Text style={styles.listCount}>Showing {visibleSessions.length} of {listTotal}</Text> : null}
 
       {loading ? (
-        <ActivityIndicator color={colors.brand} style={styles.loader} />
+        <PageSkeleton heading={false} rows={4} style={{ marginTop: 8 }} />
       ) : visibleSessions.length === 0 ? (
         <View style={styles.emptyCard}>
           <Ionicons name="book-outline" size={34} color={colors.primaryMid} />

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { useScreenTheme } from '../theme';
 import { adminAPI, catalogAPI, unwrapList, unwrap, errorText, errorCode } from '../services/api';
@@ -8,6 +8,7 @@ import { formatDateTime, plural } from '../services/teacher';
 import { CSV_COLUMNS, LIMITS, NEXT_STATUS, SOURCE_NAMES, STATUS_BUTTONS, STATUS_CONFIRM, STATUS_NAMES } from '../services/adminQuestion';
 import FigmaButton from '../components/FigmaButton';
 import FigmaInput from '../components/FigmaInput';
+import { PageSkeleton } from '../components/Skeleton';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const EMPTY_OPTS = { A: '', B: '', C: '', D: '' };
@@ -269,7 +270,7 @@ export default function AdminQuestionScreen({ route, navigation }) {
   const Counter = ({ value, max }) => <Text style={[styles.counter, value.length > max && styles.counterOver]}>{value.length}/{max}</Text>;
 
   if (editing && loadingQ && !question) {
-    return <View style={[styles.container, styles.center]}><ActivityIndicator color={colors.brand} /></View>;
+    return <View style={styles.container}><PageSkeleton cards={4} /></View>;
   }
 
   const nextStatuses = editing && question?.status ? NEXT_STATUS[question.status] || [] : [];

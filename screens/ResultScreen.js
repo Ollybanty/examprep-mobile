@@ -8,7 +8,6 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   Share,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,6 +17,7 @@ import { REVIEW_FILTERS, filterReview, optionText, outcomeOf, reviewCounts, time
 import { fetchBookmarkedIds } from '../services/sessionActions';
 import SessionQuestionActions from '../components/sessionQuestionActions';
 import BackButton from '../components/BackButton';
+import { PageSkeleton } from '../components/Skeleton';
 
 const CONFETTI_COLORS = ['#0866F5', '#2456D8', '#83B7FF', '#F59E0B', '#43A047', '#031D57'];
 
@@ -162,9 +162,8 @@ export default function ResultScreen({ route, navigation }) {
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.centred]}>
-        <ActivityIndicator color={colors.brand} size="large" />
-        <Text style={styles.subtext}>Loading your result…</Text>
+      <View style={styles.container}>
+        <PageSkeleton stats={2} cards={3} />
       </View>
     );
   }

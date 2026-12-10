@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import { useFocusEffect } from '@react-navigation/native';
@@ -8,6 +8,7 @@ import { nameOf } from '../services/ui';
 import { AuthContext } from '../App';
 import { formatDateTime, isApprovedTeacher, modeLabel, plural, shareJoinCode } from '../services/teacher';
 import BackButton from '../components/BackButton';
+import { PageSkeleton } from '../components/Skeleton';
 
 export default function TeacherDashboardScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -104,7 +105,7 @@ export default function TeacherDashboardScreen({ navigation }) {
       </View>
 
       <Text style={styles.section}>Your classes</Text>
-      {loading ? <ActivityIndicator color={colors.brand} /> : classes.length === 0 ? (
+      {loading ? <PageSkeleton heading={false} rows={3} /> : classes.length === 0 ? (
         <View style={styles.empty}><Text style={styles.emptyText}>No classes yet. Tap Create Class to make your first class and share the join code with your students.</Text></View>
       ) : classes.map((cls) => (
         <TouchableOpacity key={cls._id} style={styles.card} onPress={() => navigation.navigate('TeacherClass', { classItem: cls })}>

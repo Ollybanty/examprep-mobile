@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useScreenTheme } from '../theme';
 import { adminAPI, unwrap, errorText } from '../services/api';
@@ -7,6 +7,7 @@ import { PERIOD_CHOICES, questionBars, statGroups } from '../services/analytics'
 import AdminPills from '../components/AdminPills';
 import AdminAttention from '../components/AdminAttention';
 import BackButton from '../components/BackButton';
+import { PageSkeleton } from '../components/Skeleton';
 
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
@@ -50,7 +51,7 @@ export default function AdminAnalyticsScreen({ navigation }) {
       />
       {data?.period ? <Text testID="analytics-period" style={styles.period}>From {formatDate(data.period.from)} to {formatDate(data.period.to)}</Text> : null}
 
-      {loading && !data ? <ActivityIndicator color={colors.brand} style={{ marginTop: 30 }} /> : null}
+      {loading && !data ? <PageSkeleton heading={false} stats={4} cards={2} style={{ marginTop: 12 }} /> : null}
       {error ? (
         <View style={styles.empty}>
           <Text style={styles.emptyText}>{error}</Text>

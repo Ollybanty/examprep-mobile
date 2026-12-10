@@ -7,6 +7,7 @@ import { headlineStats } from '../services/analytics';
 import { useFocusEffect } from '@react-navigation/native';
 import AdminAttention from '../components/AdminAttention';
 import BackButton from '../components/BackButton';
+import { Skeleton, StatBones } from '../components/Skeleton';
 
 const ITEMS = [
   { title: 'Manage Students', icon: 'people-outline', route: 'ManageStudents', detail: 'View and manage students' },
@@ -25,7 +26,7 @@ export default function AdminDashboardScreen({ navigation }) {
   const [data, setData] = useState(null);
   useFocusEffect(useCallback(() => {
     let active = true;
-    adminAPI.analytics().then((res) => { if (active) setData(unwrap(res)); }).catch(() => {});
+    adminAPI.analytics().then((res) => { if (active) setData(unwrap(res) || {}); }).catch(() => { if (active) setData((d) => d || {}); });
     return () => { active = false; };
   }, []));
   const h = headlineStats(data);
@@ -41,7 +42,7 @@ export default function AdminDashboardScreen({ navigation }) {
       <Text style={styles.eyebrow}>ADMIN</Text>
       <Text style={styles.title}>Admin Dashboard</Text>
       <Text style={styles.subtext}>Manage users, content, and platform activity.</Text>
-      {stats.length ? (
+      {!data ? <Skeleton testID="admin-home-skeleton"><StatBones count={4} /></Skeleton> : stats.length ? (
         <View style={styles.statsRow}>
           {stats.map((s) => (
             <View key={s.label} style={styles.statCard}><Text style={styles.statValue}>{s.value}</Text><Text style={styles.statLabel}>{s.label}</Text></View>

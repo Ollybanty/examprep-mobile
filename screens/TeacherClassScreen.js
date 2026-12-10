@@ -7,6 +7,7 @@ import { teacherAPI, unwrapList } from '../services/api';
 import { nameOf } from '../services/ui';
 import { formatDateTime, modeLabel, plural, serverMessage, shareJoinCode } from '../services/teacher';
 import BackButton from '../components/BackButton';
+import { PageSkeleton } from '../components/Skeleton';
 
 const STUDENT_PAGE = 20;
 const ASSIGNMENT_PAGE = 20;
@@ -80,7 +81,7 @@ export default function TeacherClassScreen({ route, navigation }) {
     } finally { setLoadingMoreAssignments(false); }
   };
 
-  if (loading && !cls) return <View style={styles.center}><ActivityIndicator color={colors.brand} /></View>;
+  if (loading && !cls) return <View style={styles.container}><BackButton /><PageSkeleton stats={2} rows={3} /></View>;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
@@ -110,7 +111,7 @@ export default function TeacherClassScreen({ route, navigation }) {
       </View>
 
       <Text style={styles.section}>Assignments{assignmentTotal ? ` (${assignmentTotal})` : ''}</Text>
-      {loading ? <ActivityIndicator color={colors.brand} /> : assignments.length === 0 ? <Text style={styles.muted}>No assignments yet.</Text> : assignments.map((a) => (
+      {loading ? <PageSkeleton heading={false} rows={2} /> : assignments.length === 0 ? <Text style={styles.muted}>No assignments yet.</Text> : assignments.map((a) => (
         <View key={a._id} style={styles.card}>
           <View style={styles.cardTop}>
             <Text style={[styles.cardTitle, { flex: 1 }]}>{a.title}</Text>

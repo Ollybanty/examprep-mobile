@@ -5,7 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
@@ -13,6 +12,7 @@ import { AuthContext } from '../App';
 import { analyticsAPI, unwrap } from '../services/api';
 import { examIdOf, idOf, nameOf, statusColor, statusLabel } from '../services/ui';
 import BackButton from '../components/BackButton';
+import { PageSkeleton } from '../components/Skeleton';
 
 export default function WeakTopicsScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -53,8 +53,9 @@ export default function WeakTopicsScreen({ navigation }) {
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.centred]}>
-        <ActivityIndicator color={colors.brand} size="large" />
+      <View style={styles.container}>
+        <BackButton />
+        <PageSkeleton rows={5} />
       </View>
     );
   }

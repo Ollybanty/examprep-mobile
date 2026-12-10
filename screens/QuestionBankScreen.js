@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import { AuthContext } from '../App';
@@ -8,6 +8,7 @@ import { examIdOf, idOf, nameOf, selectedSubjectIds } from '../services/ui';
 import { pagesOf } from '../services/studentStats';
 import { Pager, Pills, QuestionCard } from '../components/studentUi';
 import BackButton from '../components/BackButton';
+import { Skeleton, Bone, PageSkeleton } from '../components/Skeleton';
 
 const PAGE_SIZE = 10;
 
@@ -153,12 +154,12 @@ export default function QuestionBankScreen({ navigation }) {
         </>
       ) : null}
 
-      <Text style={styles.total} testID="qb-total">{loading ? 'Loading…' : `${total} question${total === 1 ? '' : 's'}`}</Text>
+      {loading ? <Skeleton testID="qb-total-loading"><Bone width={110} height={14} style={{ marginVertical: 4 }} /></Skeleton> : <Text style={styles.total} testID="qb-total">{`${total} question${total === 1 ? '' : 's'}`}</Text>}
 
       {error ? <View style={styles.notice}><Text style={styles.noticeText}>{error}</Text></View> : null}
 
       {loading ? (
-        <ActivityIndicator color={colors.brand} style={{ marginTop: 30 }} />
+        <PageSkeleton heading={false} cards={3} style={{ marginTop: 12 }} />
       ) : questions.length === 0 && !error ? (
         <View style={styles.empty}>
           <Ionicons name="search-outline" size={36} color={colors.primaryMid} />

@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +16,7 @@ import { englishOf, examTileText, fitSubjectsToExam, subjectRuleFor } from '../s
 import FigmaButton from '../components/FigmaButton';
 import BrandMark from '../components/BrandMark';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { PageSkeleton } from '../components/Skeleton';
 
 const GOALS = ['Improve my understanding', 'Pass my exam', 'Practice daily', 'Build confidence'];
 const TIMES = ['15 min', '30 min', '1 hour', '2+ hours'];
@@ -143,9 +143,8 @@ export default function OnboardingScreen({ navigation, route }) {
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.centered]}>
-        <ActivityIndicator color={colors.brand} size="large" />
-        <Text style={styles.subtitle}>Getting your exams ready…</Text>
+      <View style={[styles.container, { padding: 16 }]}>
+        <PageSkeleton cards={4} />
       </View>
     );
   }
@@ -227,7 +226,7 @@ export default function OnboardingScreen({ navigation, route }) {
 
       {step === 'subjects' && (
         <>
-          {loadingSubjects ? <ActivityIndicator color={colors.brand} style={{ marginVertical: 20 }} /> : (
+          {loadingSubjects ? <PageSkeleton heading={false} rows={4} style={{ marginVertical: 12 }} /> : (
             <View style={styles.row}>
               {subjects.map((subject) => {
                 const key = String(subject._id);

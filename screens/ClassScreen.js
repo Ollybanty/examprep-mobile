@@ -16,6 +16,7 @@ import { notifyNewAssignment } from '../services/notifications';
 import { formatDateTime } from '../services/teacher';
 import { pagesOf } from '../services/studentStats';
 import BackButton from '../components/BackButton';
+import { PageSkeleton } from '../components/Skeleton';
 
 const SEEN_KEY = 'seen_assignments';
 const PAGE_SIZE = 10;
@@ -96,7 +97,7 @@ export default function ClassScreen({ route, navigation }) {
       <Text style={styles.sectionTitle}>Assignments{total ? ` (${total})` : ''}</Text>
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
       {loading ? (
-        <ActivityIndicator color={colors.brand} style={styles.loader} />
+        <PageSkeleton heading={false} rows={3} />
       ) : assignments.length === 0 ? (
         <View style={styles.emptyCard}>
           <Ionicons name="document-text-outline" size={34} color={colors.primaryMid} />
