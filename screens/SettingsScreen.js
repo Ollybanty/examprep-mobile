@@ -23,6 +23,7 @@ import {
 } from '../services/notifications';
 import { useScreenTheme, useTheme } from '../theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { replayTour } from '../components/AppTour';
 
 export default function SettingsScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -89,8 +90,8 @@ export default function SettingsScreen({ navigation }) {
     if (next.enabled) await scheduleDailyReminder(next.hour, next.minute);
   };
 
-  const Row = ({ label, sublabel, onPress }) => (
-    <TouchableOpacity style={styles.row} onPress={onPress} activeOpacity={0.8}>
+  const Row = ({ label, sublabel, onPress, testID }) => (
+    <TouchableOpacity style={styles.row} onPress={onPress} activeOpacity={0.8} testID={testID}>
       <View style={{ flex: 1 }}>
         <Text style={styles.rowLabel}>{label}</Text>
         {sublabel ? <Text style={styles.rowSub}>{sublabel}</Text> : null}
@@ -226,6 +227,11 @@ export default function SettingsScreen({ navigation }) {
             {!isPro ? <Row label="Go Premium" sublabel="Unlock full access" onPress={() => navigation.navigate('Premium')} /> : null}
           </>
         ) : null}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Help</Text>
+        <Row label="Take the tour" sublabel="A quick look at how the app works" onPress={replayTour} testID="settings-tour" />
       </View>
 
       <TouchableOpacity style={styles.logout} onPress={confirmLogout} activeOpacity={0.85} testID="settings-logout">

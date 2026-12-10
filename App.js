@@ -9,13 +9,14 @@ import React, {
 import { View, Text, TouchableOpacity, StyleSheet, Platform, AppState, Modal, ActivityIndicator, Alert } from 'react-native';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { tokenStore } from './services/tokenStore';
 import * as Network from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeProvider, useScreenTheme, useTheme } from './theme';
 import BrandMark from './components/BrandMark';
+import AppTour from './components/AppTour';
 
 import LoginScreen from './screens/LoginScreen';
 import RegisterScreen from './screens/RegisterScreen';
@@ -56,6 +57,7 @@ import QuestionBankScreen from './screens/QuestionBankScreen';
 
 import { authAPI, API_URL, pingHealth, setOnUnauthorized } from './services/api';
 import { needsStudentOnboarding } from './services/authGate';
+import { isApprovedTeacher } from './services/teacher';
 import { confirmAction } from './services/ui';
 import './services/webAlert';
 
@@ -110,10 +112,12 @@ const TABS = [
 
 function MainTabs() {
   const { colors, styles } = useScreenTheme(makeStyles);
-  const { user, sessionActive } = useContext(AuthContext);
+  const { user, setUser, sessionActive } = useContext(AuthContext);
   const role = user?.role;
   // Focus Mode hides the tab bar during practice and mocks
   const hideTabs = Boolean(user?.focus_mode_enabled && sessionActive);
+  // where the tab bar sits, so the tour can point at a tab
+  const [tabBarBox, setTabBarBox] = useState(null);
   const tabs = role === 'admin' ? [
     { name: 'AdminHome', label: 'Home', component: AdminDashboardScreen, icon: 'grid-outline', iconActive: 'grid' },
     { name: 'Analytics', label: 'Analytics', component: AdminAnalyticsScreen, icon: 'stats-chart-outline', iconActive: 'stats-chart' },
@@ -123,8 +127,16 @@ function MainTabs() {
     { name: 'TeacherHome', label: 'Home', component: TeacherDashboardScreen, icon: 'school-outline', iconActive: 'school' },
     { name: 'Settings', label: 'Settings', component: SettingsScreen, icon: 'settings-outline', iconActive: 'settings' },
   ] : TABS;
+  // pending teachers only see the waiting card, so their tour waits for approval
+  const tourReady = !hideTabs && (role !== 'teacher' || isApprovedTeacher(user)) && !needsStudentOnboarding(user);
   return (
+    <View style={{ flex: 1 }}>
     <Tab.Navigator
+      tabBar={(props) => (
+        <View onLayout={(e) => setTabBarBox(e.nativeEvent.layout)}>
+          <BottomTabBar {...props} />
+        </View>
+      )}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.brand,
@@ -165,6 +177,8 @@ function MainTabs() {
         />
       ))}
     </Tab.Navigator>
+    <AppTour user={user} setUser={setUser} tabNames={tabs.map((tab) => tab.name)} bar={tabBarBox} enabled={tourReady && !!tabBarBox} />
+    </View>
   );
 }
 
