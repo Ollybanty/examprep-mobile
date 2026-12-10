@@ -7,6 +7,7 @@ import { teacherAPI, unwrapList } from '../services/api';
 import { nameOf } from '../services/ui';
 import { AuthContext } from '../App';
 import { formatDateTime, isApprovedTeacher, modeLabel, plural, shareJoinCode } from '../services/teacher';
+import BackButton from '../components/BackButton';
 
 export default function TeacherDashboardScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -41,6 +42,7 @@ export default function TeacherDashboardScreen({ navigation }) {
     const rejected = user?.teacher_status === 'rejected';
     return (
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+        <BackButton />
         <Text style={styles.eyebrow}>TEACHER</Text>
         <Text style={styles.title}>Welcome {user?.full_name || ''}</Text>
         <View style={styles.waitCard}>
@@ -63,6 +65,7 @@ export default function TeacherDashboardScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>TEACHER</Text>
       <Text style={styles.title}>Dashboard</Text>
       <Text style={styles.subtext}>Manage your classes, assignments, and student performance.</Text>

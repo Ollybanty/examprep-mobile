@@ -14,6 +14,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { nameOf } from '../services/ui';
 import { averageScore, fetchHistory, resumeSession } from '../services/history';
 import { sessionAPI } from '../services/api';
+import BackButton from '../components/BackButton';
 
 const PAGE_SIZE = 20;
 
@@ -93,6 +94,7 @@ export default function ReviewScreen({ navigation }) {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.brand} />}
     >
+      <BackButton />
       <Text style={styles.eyebrow}>SESSION HISTORY</Text>
       <Text style={styles.title}>Review</Text>
       <Text style={styles.subtext}>Tap any session to see answers, explanations, and what to fix next.</Text>

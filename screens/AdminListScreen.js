@@ -12,6 +12,7 @@ import AdminPills from '../components/AdminPills';
 import AdminPager from '../components/AdminPager';
 import AdminInviteCard from '../components/AdminInviteCard';
 import AdminReportCard from '../components/AdminReportCard';
+import BackButton from '../components/BackButton';
 
 const planOf = (u) => String(u?.plan_tier || 'free').toLowerCase();
 const isActive = (u) => u?.is_active !== false;
@@ -253,6 +254,7 @@ export default function AdminListScreen({ route, navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
+      <BackButton />
       <Text style={styles.eyebrow}>ADMIN</Text>
       <Text style={styles.title}>{title || 'Management'}</Text>
       <Text style={styles.subtext}>{subtitle || 'Manage records.'}</Text>

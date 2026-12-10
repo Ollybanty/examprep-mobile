@@ -15,6 +15,7 @@ import { idOf, nameOf } from '../services/ui';
 import { notifyNewAssignment } from '../services/notifications';
 import { formatDateTime } from '../services/teacher';
 import { pagesOf } from '../services/studentStats';
+import BackButton from '../components/BackButton';
 
 const SEEN_KEY = 'seen_assignments';
 const PAGE_SIZE = 10;
@@ -85,6 +86,7 @@ export default function ClassScreen({ route, navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>CLASS</Text>
       <Text style={styles.title}>{nameOf(cls)}</Text>
       <Text style={styles.subtext}>

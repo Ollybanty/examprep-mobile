@@ -6,6 +6,7 @@ import { useScreenTheme } from '../theme';
 import { teacherAPI, unwrapList } from '../services/api';
 import { nameOf } from '../services/ui';
 import { formatDateTime, modeLabel, plural, serverMessage, shareJoinCode } from '../services/teacher';
+import BackButton from '../components/BackButton';
 
 const STUDENT_PAGE = 20;
 const ASSIGNMENT_PAGE = 20;
@@ -83,6 +84,7 @@ export default function TeacherClassScreen({ route, navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>CLASS</Text>
       <Text style={styles.title}>{cls?.name || 'Class'}</Text>
       <Text style={styles.subtext}>{cls?.subject ? nameOf(cls.subject) : 'All subjects'} · {plural(studentTotal, 'student')}</Text>

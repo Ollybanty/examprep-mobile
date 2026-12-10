@@ -9,6 +9,7 @@ import { fetchHistory } from '../services/history';
 import { examIdOf, idOf, nameOf, statusColor } from '../services/ui';
 import { masteryBadge, sessionSummary, trendOf } from '../services/studentStats';
 import { Pills, ScoreChart } from '../components/studentUi';
+import BackButton from '../components/BackButton';
 
 const TREND_MODES = [
   { value: 'all', label: 'All' },
@@ -64,6 +65,7 @@ export default function AnalyticsScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>ANALYTICS</Text>
       <Text style={styles.title}>Analytics</Text>
       <Text style={styles.subtext}>Track your performance and learning trends.</Text>

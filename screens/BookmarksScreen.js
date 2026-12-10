@@ -9,6 +9,7 @@ import { bookmarksAPI, errorText, unwrapList } from '../services/api';
 import { examIdOf, idOf, nameOf } from '../services/ui';
 import { formatDate, pagesOf } from '../services/studentStats';
 import { Pager, Pills, QuestionCard } from '../components/studentUi';
+import BackButton from '../components/BackButton';
 
 const KEY = 'bookmarked_questions';
 const PAGE_SIZE = 10;
@@ -101,6 +102,7 @@ export default function BookmarksScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>SAVED</Text>
       <Text style={styles.title}>Bookmarks</Text>
       <Text style={styles.subtext}>Questions you saved for later review.</Text>

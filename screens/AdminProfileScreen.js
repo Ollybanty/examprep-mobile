@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import { AuthContext } from '../App';
 import AdminInviteCard from '../components/AdminInviteCard';
+import BackButton from '../components/BackButton';
 
 export default function AdminProfileScreen() {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -15,6 +16,7 @@ export default function AdminProfileScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>ADMIN</Text>
       <Text style={styles.title}>Admin Profile</Text>
       <Text style={styles.subtext}>Your admin account details.</Text>

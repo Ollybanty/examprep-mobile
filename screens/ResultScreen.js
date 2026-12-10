@@ -17,6 +17,7 @@ import { idOf, nameOf, optionRows } from '../services/ui';
 import { REVIEW_FILTERS, filterReview, optionText, outcomeOf, reviewCounts, timeTaken } from '../services/sessionReview';
 import { fetchBookmarkedIds } from '../services/sessionActions';
 import SessionQuestionActions from '../components/sessionQuestionActions';
+import BackButton from '../components/BackButton';
 
 const CONFETTI_COLORS = ['#0866F5', '#2456D8', '#83B7FF', '#F59E0B', '#43A047', '#031D57'];
 
@@ -201,6 +202,7 @@ export default function ResultScreen({ route, navigation }) {
 
   return (
     <ScrollView ref={scrollRef} style={styles.container} contentContainerStyle={{ paddingBottom: 24 }}>
+      <BackButton />
       <View style={styles.scoreCard}>
         <Confetti show={passed} />
         <Text style={styles.celebrationIcon}>{celebration.icon}</Text>

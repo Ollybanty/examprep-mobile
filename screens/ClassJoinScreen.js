@@ -15,6 +15,7 @@ import { classesAPI, errorText, unwrap, unwrapList } from '../services/api';
 import { formatDate } from '../services/studentStats';
 import { nameOf } from '../services/ui';
 import FigmaButton from '../components/FigmaButton';
+import BackButton from '../components/BackButton';
 
 export default function ClassJoinScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -55,6 +56,7 @@ export default function ClassJoinScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>CLASSROOM</Text>
       <Text style={styles.title}>Join a Class</Text>
       <Text style={styles.subtext}>Enter the code your teacher shared. New assignments will show up here.</Text>

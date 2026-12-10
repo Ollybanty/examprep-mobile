@@ -5,6 +5,7 @@ import { useScreenTheme } from '../theme';
 import { analyticsAPI, unwrap } from '../services/api';
 import { averageScore, fetchHistory } from '../services/history';
 import { nameOf } from '../services/ui';
+import BackButton from '../components/BackButton';
 
 export default function ProgressScreen() {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -36,6 +37,7 @@ export default function ProgressScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>YOUR PROGRESS</Text>
       <Text style={styles.title}>Progress</Text>
       <Text style={styles.subtext}>See how your learning is improving over time.</Text>

@@ -12,6 +12,7 @@ import { useScreenTheme } from '../theme';
 import { AuthContext } from '../App';
 import { analyticsAPI, unwrap } from '../services/api';
 import { examIdOf, idOf, nameOf, statusColor, statusLabel } from '../services/ui';
+import BackButton from '../components/BackButton';
 
 export default function WeakTopicsScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -60,6 +61,7 @@ export default function WeakTopicsScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>ANALYTICS</Text>
       <Text style={styles.title}>Weak Topics</Text>
       <Text style={styles.subtext}>

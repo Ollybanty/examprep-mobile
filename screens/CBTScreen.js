@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import FigmaButton from '../components/FigmaButton';
 import { SESSION_FINISHED_CODES, submitMockMessage } from '../services/sessionReview';
 import { showQuotaAlert } from '../services/sessionActions';
+import BackButton from '../components/BackButton';
 
 // Answering after the server timer ran out, or after another device submitted
 const FINISHED_CODES = SESSION_FINISHED_CODES;
@@ -721,6 +722,7 @@ export default function CBTScreen({ route, navigation }) {
   // Setup screen (Figma: CBT/Mock setup)
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.setupContent}>
+      <BackButton />
       <Text style={styles.kicker}>MOCK & STUDY</Text>
       <Text style={styles.setupTitle}>CBT Mock</Text>
       <Text style={styles.setupSub}>Practice in exam conditions or study with instant feedback.</Text>

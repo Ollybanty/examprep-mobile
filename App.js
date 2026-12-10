@@ -7,9 +7,9 @@ import React, {
   createContext,
 } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform, AppState, Modal, ActivityIndicator, Alert } from 'react-native';
-import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, StackActions, createNavigationContainerRef } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { tokenStore } from './services/tokenStore';
 import * as Network from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
@@ -18,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ThemeProvider, useScreenTheme, useTheme } from './theme';
 import BrandMark from './components/BrandMark';
 import AppTour from './components/AppTour';
+import SharedTabBar from './components/SharedTabBar';
 
 import LoginScreen from './screens/LoginScreen';
 import RegisterScreen from './screens/RegisterScreen';
@@ -72,6 +73,8 @@ const STACK_OPTIONS = Platform.OS === 'web' ? { headerShown: false, headerMode: 
 const IDLE_LIMIT_MS = 15 * 60 * 1000;
 const IDLE_COUNTDOWN_MS = 60 * 1000;
 const Tab = createBottomTabNavigator();
+// lets the shared bottom menu, which sits outside the navigator, move between pages
+const navigationRef = createNavigationContainerRef();
 
 const TABS = [
   {
@@ -111,15 +114,9 @@ const TABS = [
   },
 ];
 
-function MainTabs() {
-  const { colors, styles } = useScreenTheme(makeStyles);
-  const { user, setUser, sessionActive } = useContext(AuthContext);
-  const role = user?.role;
-  // Focus Mode hides the tab bar during practice and mocks
-  const hideTabs = Boolean(user?.focus_mode_enabled && sessionActive);
-  // where the tab bar sits, so the tour can point at a tab
-  const [tabBarBox, setTabBarBox] = useState(null);
-  const tabs = role === 'admin' ? [
+// The bottom menu items for each role
+function tabsFor(role) {
+  return role === 'admin' ? [
     { name: 'AdminHome', label: 'Home', component: AdminDashboardScreen, icon: 'grid-outline', iconActive: 'grid' },
     { name: 'Analytics', label: 'Analytics', component: AdminAnalyticsScreen, icon: 'stats-chart-outline', iconActive: 'stats-chart' },
     { name: 'Settings', label: 'Settings', component: SettingsScreen, icon: 'settings-outline', iconActive: 'settings' },
@@ -128,58 +125,21 @@ function MainTabs() {
     { name: 'TeacherHome', label: 'Home', component: TeacherDashboardScreen, icon: 'school-outline', iconActive: 'school' },
     { name: 'Settings', label: 'Settings', component: SettingsScreen, icon: 'settings-outline', iconActive: 'settings' },
   ] : TABS;
-  // pending teachers only see the waiting card, so their tour waits for approval
-  const tourReady = !hideTabs && (role !== 'teacher' || isApprovedTeacher(user)) && !needsStudentOnboarding(user);
+}
+
+// The tab screens. Their own bar is switched off: the shared bar in AppShell shows under every page.
+function MainTabs() {
+  const { user } = useContext(AuthContext);
+  const tabs = tabsFor(user?.role);
   return (
-    <View style={{ flex: 1 }}>
     <Tab.Navigator
-      tabBar={(props) => (
-        <View onLayout={(e) => setTabBarBox(e.nativeEvent.layout)}>
-          <BottomTabBar {...props} />
-        </View>
-      )}
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.brand,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopWidth: 1,
-          borderTopColor: colors.line,
-          height: 68,
-          paddingBottom: 8,
-          paddingTop: 8,
-          ...(hideTabs ? { display: 'none' } : {}),
-        },
-        tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: '600',
-          letterSpacing: 0.2,
-          marginTop: 2,
-        },
-        tabBarItemStyle: { justifyContent: 'center' },
-      }}
+      tabBar={() => null}
+      screenOptions={{ headerShown: false }}
     >
       {tabs.map((tab) => (
-        <Tab.Screen
-          key={tab.name}
-          name={tab.name}
-          component={tab.component}
-          options={{
-            tabBarLabel: tab.label,
-            tabBarIcon: ({ color, size, focused }) => (
-              <Ionicons
-                name={focused ? tab.iconActive : tab.icon}
-                size={size || 21}
-                color={color}
-              />
-            ),
-          }}
-        />
+        <Tab.Screen key={tab.name} name={tab.name} component={tab.component} options={{ tabBarLabel: tab.label }} />
       ))}
     </Tab.Navigator>
-    <AppTour user={user} setUser={setUser} tabNames={tabs.map((tab) => tab.name)} bar={tabBarBox} enabled={tourReady && !!tabBarBox} />
-    </View>
   );
 }
 
@@ -282,6 +242,20 @@ function AppShell() {
   // Like the web: warn after 15 idle minutes, log out 1 minute later
   const lastActivityRef = useRef(Date.now());
   const idleOpenRef = useRef(false);
+  // which page is showing, for the shared bottom menu. Pages opened over a tab keep that tab lit.
+  const [navRoute, setNavRoute] = useState({ top: null, tab: null });
+  const [tabBarBox, setTabBarBox] = useState(null);
+  const lastTabRef = useRef(null);
+  const onNavChange = useCallback(() => {
+    const state = navigationRef.isReady() ? navigationRef.getRootState() : null;
+    if (!state) return;
+    const top = state.routes[state.index];
+    if (top.name === 'Main') {
+      const inner = top.state;
+      lastTabRef.current = inner?.routes ? inner.routes[inner.index ?? 0].name : null;
+    }
+    setNavRoute({ top: top.name, tab: lastTabRef.current });
+  }, []);
   const [idleSecondsLeft, setIdleSecondsLeft] = useState(null);
 
   const markActivity = useCallback(() => {
@@ -545,6 +519,21 @@ function AppShell() {
   // form lands back on that form instead of an empty dashboard.
   const needsOnboarding = needsStudentOnboarding(user);
 
+  // The shared bottom menu shows on every page, except during a student's practice or mock
+  // with Focus Mode on, and before setup is done
+  const tabs = tabsFor(user?.role);
+  const activeTab = tabs.some((tab) => tab.name === navRoute.tab) ? navRoute.tab : tabs[0].name;
+  const focusHidesBar = Boolean(user?.focus_mode_enabled && sessionActive);
+  const showTabBar = !focusHidesBar && !needsOnboarding && navRoute.top !== null && !['Onboarding', 'Verified'].includes(navRoute.top);
+  // pending teachers only see the waiting card, so their tour waits for approval
+  const tourReady = showTabBar && navRoute.top === 'Main' && (user?.role !== 'teacher' || isApprovedTeacher(user));
+  const goToTab = (name) => {
+    if (!navigationRef.isReady()) return;
+    // close any pages open on top, then switch tab
+    if (navigationRef.getRootState().routes.some((r) => r.name === 'Main')) navigationRef.dispatch(StackActions.popTo('Main'));
+    navigationRef.navigate('Main', { screen: name });
+  };
+
   // only the two buttons close it, not the back button
   const idleBox = (
     <Modal visible={idleSecondsLeft !== null} transparent animationType="fade" onRequestClose={() => {}}>
@@ -596,7 +585,7 @@ function AppShell() {
             </View>
           ) : null}
           <View style={styles.navigatorHost}>
-            <NavigationContainer theme={navTheme}>
+            <NavigationContainer ref={navigationRef} theme={navTheme} onReady={onNavChange} onStateChange={onNavChange}>
               <Stack.Navigator
                 initialRouteName={needsOnboarding ? 'Onboarding' : 'Main'}
                 screenOptions={STACK_OPTIONS}
@@ -638,6 +627,10 @@ function AppShell() {
               </Stack.Navigator>
             </NavigationContainer>
           </View>
+          {showTabBar ? (
+            <SharedTabBar tabs={tabs} activeTab={activeTab} onSelect={goToTab} onLayout={(e) => setTabBarBox(e.nativeEvent.layout)} />
+          ) : null}
+          <AppTour user={user} setUser={setUser} tabNames={tabs.map((tab) => tab.name)} bar={tabBarBox} enabled={tourReady && !!tabBarBox} />
           <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={colors.ink} />
           {idleBox}
       </View>

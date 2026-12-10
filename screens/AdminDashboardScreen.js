@@ -6,6 +6,7 @@ import { adminAPI, unwrap } from '../services/api';
 import { headlineStats } from '../services/analytics';
 import { useFocusEffect } from '@react-navigation/native';
 import AdminAttention from '../components/AdminAttention';
+import BackButton from '../components/BackButton';
 
 const ITEMS = [
   { title: 'Manage Students', icon: 'people-outline', route: 'ManageStudents', detail: 'View and manage students' },
@@ -36,6 +37,7 @@ export default function AdminDashboardScreen({ navigation }) {
   ].filter((s) => s.value != null);
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>ADMIN</Text>
       <Text style={styles.title}>Admin Dashboard</Text>
       <Text style={styles.subtext}>Manage users, content, and platform activity.</Text>

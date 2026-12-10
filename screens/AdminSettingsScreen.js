@@ -5,6 +5,7 @@ import { useScreenTheme } from '../theme';
 import { AuthContext } from '../App';
 import { API_URL } from '../services/api';
 import AdminInviteCard from '../components/AdminInviteCard';
+import BackButton from '../components/BackButton';
 
 const LINKS = [
   { title: 'Manage Students', detail: 'Plans (Free/Pro) and account activation', route: 'ManageStudents', icon: 'people-outline' },
@@ -21,6 +22,7 @@ export default function AdminSettingsScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>ADMIN</Text>
       <Text style={styles.title}>Admin Settings</Text>
       <Text style={styles.subtext}>Platform controls for this admin account.</Text>

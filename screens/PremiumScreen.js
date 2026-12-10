@@ -3,6 +3,7 @@ import { View, Text, ScrollView, StyleSheet, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useScreenTheme } from '../theme';
 import FigmaButton from '../components/FigmaButton';
+import BackButton from '../components/BackButton';
 
 const FEATURES = ['Unlimited practice questions', 'Full CBT mock exams', 'Detailed analytics & progress', 'Weak topic recommendations', 'Bookmark & review answers'];
 
@@ -10,6 +11,7 @@ export default function PremiumScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>GO PREMIUM</Text>
       <Text style={styles.title}>Unlock your best prep</Text>
       <Text style={styles.subtext}>Get full access to all ExamPrep NG features. Payment submission is not connected in this build yet; an admin can upgrade your account to Pro.</Text>

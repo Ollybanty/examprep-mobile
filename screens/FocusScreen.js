@@ -17,6 +17,7 @@ import { emptyFocusMode, getFocusMode, saveFocusMode } from '../services/focusMo
 import { AuthContext } from '../App';
 import { authAPI } from '../services/api';
 import StudentPomodoro from '../components/studentPomodoro';
+import BackButton from '../components/BackButton';
 
 const APPS = [
   { key: 'phone', label: 'Phone calls' },
@@ -251,6 +252,7 @@ export default function FocusScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <BackButton />
       <Text style={styles.title}>Focus mode</Text>
       <Text style={styles.copy}>
         Keep a short list of people you want to reach you. Use it with Do Not Disturb on your phone

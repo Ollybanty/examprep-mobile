@@ -7,6 +7,7 @@ import { bookmarksAPI, catalogAPI, errorText, questionsAPI, unwrap, unwrapList }
 import { examIdOf, idOf, nameOf, selectedSubjectIds } from '../services/ui';
 import { pagesOf } from '../services/studentStats';
 import { Pager, Pills, QuestionCard } from '../components/studentUi';
+import BackButton from '../components/BackButton';
 
 const PAGE_SIZE = 10;
 
@@ -127,6 +128,7 @@ export default function QuestionBankScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>QUESTION BANK</Text>
       <Text style={styles.title}>Question bank</Text>
       <Text style={styles.subtext}>Browse past questions. Answers only show when you practise.</Text>

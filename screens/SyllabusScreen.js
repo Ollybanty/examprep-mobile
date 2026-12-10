@@ -5,6 +5,7 @@ import { useScreenTheme } from '../theme';
 import { catalogAPI, unwrapList } from '../services/api';
 import { examIdOf, idOf, nameOf } from '../services/ui';
 import { AuthContext } from '../App';
+import BackButton from '../components/BackButton';
 
 export default function SyllabusScreen({ navigation }) {
   const { colors, styles } = useScreenTheme(makeStyles);
@@ -47,6 +48,7 @@ export default function SyllabusScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>SYLLABUS</Text>
       <Text style={styles.title}>Syllabus</Text>
       <Text style={styles.subtext}>{examName ? `Subjects and topics for ${examName}.` : 'Browse subjects and topics to guide your study.'}</Text>

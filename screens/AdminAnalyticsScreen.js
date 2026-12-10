@@ -6,6 +6,7 @@ import { adminAPI, unwrap, errorText } from '../services/api';
 import { PERIOD_CHOICES, questionBars, statGroups } from '../services/analytics';
 import AdminPills from '../components/AdminPills';
 import AdminAttention from '../components/AdminAttention';
+import BackButton from '../components/BackButton';
 
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
@@ -36,6 +37,7 @@ export default function AdminAnalyticsScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      <BackButton />
       <Text style={styles.eyebrow}>ADMIN</Text>
       <Text style={styles.title}>Analytics</Text>
       <Text style={styles.subtext}>How the platform is being used.</Text>

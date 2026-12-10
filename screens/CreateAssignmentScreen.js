@@ -6,6 +6,7 @@ import { idOf, nameOf } from '../services/ui';
 import { DEFAULT_DEADLINE_TIME, daysFromToday, parseDeadline, timedMinutes } from '../services/teacherDeadline';
 import FigmaButton from '../components/FigmaButton';
 import FigmaInput from '../components/FigmaInput';
+import BackButton from '../components/BackButton';
 
 const TITLE_MAX = 120;
 const MAX_QUESTIONS = 100;
@@ -139,6 +140,7 @@ export default function CreateAssignmentScreen({ route, navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
+      <BackButton />
       <Text style={styles.eyebrow}>TEACHER</Text>
       <Text style={styles.title}>Create Assignment</Text>
       <Text style={styles.subtext}>Set practice or a timed test for your class. Every student gets the same questions.</Text>
