@@ -6,7 +6,8 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "updates": {
-      "fallbackToCacheTimeout": 0
+      "fallbackToCacheTimeout": 0,
+      "url": "https://u.expo.dev/6164d5d4-7937-4d05-9054-d5e3e18c0c86"
     },
     "assetBundlePatterns": [
       "**/*"
@@ -24,7 +25,8 @@
       "permissions": [
         "android.permission.READ_CONTACTS",
         "android.permission.WRITE_CONTACTS"
-      ]
+      ],
+      "runtimeVersion": "1.0.0"
     },
     "plugins": [
       [

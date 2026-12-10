@@ -143,3 +143,13 @@ GitHub Actions runs the same tests and web export on every push and pull request
 Note: `GET /questions` intentionally does not expose answers. Offline packs use bundled answer-inclusive study questions and are device-only study records, never submitted as server sessions.
 
 Cloud push tokens require `extra.eas.projectId` (run `eas init` when an Expo account is available). Expo Go builds without that project show local assignment alerts when a class is opened, and daily reminders use SDK 58 typed triggers.
+
+## Updating the Android app
+
+The APK gets code changes over the air with EAS Update, so most changes don't need a new APK.
+
+1. Push your changes as usual.
+2. Run `npm run update:preview -- --message "what changed"`.
+3. Phones download it in the background and use it the next time the app is opened.
+
+A new APK (`npx eas-cli build -p android --profile preview`) is still needed when native code changes: a new package with native code, a new permission, changes in `android/`, or an Expo SDK upgrade. When that happens, bump `android.runtimeVersion` in `app.json` (and `expo_runtime_version` in `android/app/src/main/res/values/strings.xml`) first, so the old APKs don't get an update they can't run.
