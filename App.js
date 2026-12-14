@@ -580,7 +580,7 @@ function AppShell() {
                 onPress={() => setFlash('')}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Text style={styles.flashClose}>✕</Text>
+                <Ionicons name="close" size={18} color={colors.teal} />
               </TouchableOpacity>
             </View>
           ) : null}

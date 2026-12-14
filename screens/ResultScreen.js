@@ -176,10 +176,10 @@ export default function ResultScreen({ route, navigation }) {
   const strongPass = percentage != null && percentage >= 75;
   const passed = percentage != null && percentage >= 50;
   const celebration = strongPass
-    ? { icon: '🏆', title: 'Outstanding!', text: 'You smashed it. The cup is yours! 🎉', color: '#f59e0b' }
+    ? { icon: 'trophy-outline', title: 'Outstanding!', text: 'You smashed it. The cup is yours!', color: '#f59e0b' }
     : passed
-      ? { icon: '🎉', title: 'Nice work!', text: 'You got over half. Keep the streak going!', color: colors.teal }
-      : { icon: '💪', title: 'Keep pushing', text: 'Not there yet. Review the misses and go again.', color: colors.amber };
+      ? { icon: 'ribbon-outline', title: 'Nice work!', text: 'You got over half. Keep the streak going!', color: colors.teal }
+      : { icon: 'trending-up-outline', title: 'Keep pushing', text: 'Not there yet. Review the misses and go again.', color: colors.amber };
   const autoSubmitted = result?.status === 'auto_submitted';
   const took = timeTaken(session?.started_at, result?.submitted_at || session?.submitted_at);
   const subjectLabel = session?.subject ? nameOf(session.subject) : null;
@@ -204,7 +204,7 @@ export default function ResultScreen({ route, navigation }) {
       <BackButton />
       <View style={styles.scoreCard}>
         <Confetti show={passed} />
-        <Text style={styles.celebrationIcon}>{celebration.icon}</Text>
+        <Ionicons name={celebration.icon} size={48} color={celebration.color} style={styles.celebrationIcon} />
         <Text style={[styles.celebrationTitle, { color: celebration.color }]}>{celebration.title}</Text>
         <Text style={styles.modeLine}>
           {isMock ? 'Mock completed' : 'Practice completed'}{subjectLabel ? ` · ${subjectLabel}` : ''}
@@ -354,7 +354,7 @@ const makeStyles = (colors) => StyleSheet.create({
     marginBottom: 16,
     overflow: 'hidden',
   },
-  celebrationIcon: { fontSize: 44, marginBottom: 4 },
+  celebrationIcon: { marginBottom: 4 },
   celebrationTitle: { fontSize: 24, fontWeight: '800', marginBottom: 4 },
   modeLine: { color: colors.muted, fontSize: 13, fontWeight: '600', marginBottom: 6, textAlign: 'center' },
   celebrationText: { color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 6, marginBottom: 2 },

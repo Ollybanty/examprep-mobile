@@ -9,30 +9,30 @@ import { authAPI } from '../services/api';
 // the rest show in the middle of the screen.
 export const TOUR_STEPS = {
   student: [
-    { icon: 'sparkles-outline', title: 'Welcome to ExamPrep NG 👋', text: "Here's a quick look around so you know where everything is. It takes less than a minute." },
+    { icon: 'sparkles-outline', title: 'Welcome to ExamPrep NG', text: "Here's a quick look around so you know where everything is. It takes less than a minute." },
     { tab: 'Dashboard', title: 'Home', text: "Your scores, your streak and what's left of today's free limits, plus shortcuts to Bookmarks, Analytics, the Question Bank and more." },
     { tab: 'Practice', title: 'Practice', text: 'Pick a subject and answer questions at your own pace. You see if you got each one right straight away.' },
     { tab: 'CBT', title: 'Mock & Study', text: 'Timed CBT mock exams like the real one. When time runs out your answers are submitted for you. The free plan gets one mock a day in each subject.' },
     { tab: 'Review', title: 'Review', text: "Every practice and mock you've taken. Open one to see each answer and where you went wrong." },
     { tab: 'Settings', title: 'Settings', text: "Change your exam and subjects, turn on Focus Mode, join your teacher's class, and find Bookmarks, Weak topics and more." },
-    { icon: 'checkmark-circle-outline', title: "You're all set 🎉", text: 'Start with a practice in any subject. You can play this tour again from Settings, under Take the tour.' },
+    { icon: 'checkmark-circle-outline', title: "You're all set", text: 'Start with a practice in any subject. You can play this tour again from Settings, under Take the tour.' },
   ],
   teacher: [
-    { icon: 'sparkles-outline', title: 'Welcome to ExamPrep NG 👋', text: "Here's a quick look at how to set work for your students. It takes less than a minute." },
+    { icon: 'sparkles-outline', title: 'Welcome to ExamPrep NG', text: "Here's a quick look at how to set work for your students. It takes less than a minute." },
     { tab: 'TeacherHome', title: 'Home', text: 'Everything starts here. Tap Create Class, then share its join code with your students so they can join.' },
     { icon: 'create-outline', title: 'Set assignments', text: 'On Home, tap Create Assignment. Pick a class, a subject and the questions, choose practice or a timed test, and set a deadline.' },
     { icon: 'bar-chart-outline', title: 'See results', text: 'Tap a class, or Student Performance on Home, to see how each student did on every assignment.' },
     { tab: 'Settings', title: 'Settings', text: 'Your account, the app theme and logging out. You can play this tour again from here.' },
-    { icon: 'checkmark-circle-outline', title: "You're all set 🎉", text: 'Create your first class to get started.' },
+    { icon: 'checkmark-circle-outline', title: "You're all set", text: 'Create your first class to get started.' },
   ],
   admin: [
-    { icon: 'sparkles-outline', title: 'Welcome, admin 👋', text: "Here's a quick look at the admin side of the app. It takes less than a minute." },
+    { icon: 'sparkles-outline', title: 'Welcome, admin', text: "Here's a quick look at the admin side of the app. It takes less than a minute." },
     { tab: 'AdminHome', title: 'Home', text: 'Shortcuts to every admin job: students, teachers, reports, questions and more.' },
     { icon: 'school-outline', title: 'Teachers', text: "Open Teachers on Home to approve or reject teachers who signed up. They can't create classes until you approve them. You can invite another admin from there too." },
     { icon: 'library-outline', title: 'Questions and reports', text: 'Exam Management is where you add, edit and publish questions. Reports lists the questions students flagged as wrong.' },
     { tab: 'Analytics', title: 'Analytics', text: 'Numbers for the whole app: users, practice and mocks, and how the question bank is doing.' },
     { tab: 'Settings', title: 'Settings', text: 'Your account, the app theme and logging out. You can play this tour again from here.' },
-    { icon: 'checkmark-circle-outline', title: "You're all set 🎉", text: 'Head to Home to get started.' },
+    { icon: 'checkmark-circle-outline', title: "You're all set", text: 'Head to Home to get started.' },
   ],
 };
 

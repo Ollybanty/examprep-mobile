@@ -18,6 +18,7 @@ import { AuthContext } from '../App';
 import { authAPI } from '../services/api';
 import StudentPomodoro from '../components/studentPomodoro';
 import BackButton from '../components/BackButton';
+import { Ionicons } from '@expo/vector-icons';
 import { PageSkeleton } from '../components/Skeleton';
 
 const APPS = [
@@ -301,7 +302,7 @@ export default function FocusScreen() {
               </Text>
             </View>
             <View style={[styles.check, sources.includes(source.key) && styles.checkOn]}>
-              {sources.includes(source.key) ? <Text style={styles.checkText}>✓</Text> : null}
+              {sources.includes(source.key) ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
             </View>
           </TouchableOpacity>
         ))}
@@ -328,7 +329,7 @@ export default function FocusScreen() {
               </Text>
             </View>
             <View style={[styles.check, allowedApps.includes(app.key) && styles.checkOn]}>
-              {allowedApps.includes(app.key) ? <Text style={styles.checkText}>✓</Text> : null}
+              {allowedApps.includes(app.key) ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
             </View>
           </TouchableOpacity>
         ))}
@@ -387,7 +388,7 @@ export default function FocusScreen() {
                   <Text style={styles.rowDetail}>{person.phone || person.source}</Text>
                 </View>
                 <View style={[styles.check, selected && styles.checkOn]}>
-                  {selected ? <Text style={styles.checkText}>✓</Text> : null}
+                  {selected ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
                 </View>
               </TouchableOpacity>
             );
@@ -465,7 +466,6 @@ const makeStyles = (colors) =>
       justifyContent: 'center',
     },
     checkOn: { backgroundColor: colors.brand, borderColor: colors.brand },
-    checkText: { color: colors.white, fontSize: 13, fontWeight: '700' },
     link: { color: colors.brand, fontWeight: '600' },
     dndLink: { paddingVertical: 12 },
     input: {

@@ -72,7 +72,7 @@ export const scheduleDailyReminder = async (hour = 18, minute = 0) => {
   try {
     const id = await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'ExamPrep NG 📚',
+        title: 'ExamPrep NG',
         body: 'Time to practice! A few questions a day keeps the exam anxiety away.',
         data: { type: 'practice_reminder' },
       },
